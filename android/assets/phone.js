@@ -168,7 +168,7 @@ function step(force) {
   return busy;
 }
 setInterval(step, 1000);
-window.phoneBack = () => { if (ready && open()) step(true); };
+window.phoneBack = () => { window.phoneWidgets?.(); if (ready && open()) step(true); };
 
 const answer = (code, v) => new Response(code === 204 ? null : typeof v === 'string' ? v : JSON.stringify(v), {status: code});
 const SAFE = /^[A-Za-z0-9-]{1,64}$/;

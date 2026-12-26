@@ -1,2 +1,3 @@
-- A tick box on every section: untick it to hide the section right there
-- Settings shows your hidden sections first, each with a sample of how it looks, ready to tick back on
+- Home screen widgets: my shares, one share with its graph, or shares I hold with gain or loss
+- Each widget has its own setup: which shares, dark or light, and hiding rupee amounts
+- Tap a share on the widget to open it in the app

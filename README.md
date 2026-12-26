@@ -14,6 +14,12 @@ After that, the app offers new versions itself.
 | `server/` | The same app as a Go web server for a computer |
 | `release/` | The signed APK, version and notes for the next release |
 
+## Home screen widgets
+
+`Widget.java` draws them, `WidgetSetup.java` is the setup screen, `WidgetJob.java` refreshes
+them about every 15 minutes in market hours. `Signals.java` repeats the signal rules from
+`build()` in `index.html`: change both together.
+
 ## Google sign-in
 
 Android checks who is asking by the app's package name and signing certificate, so

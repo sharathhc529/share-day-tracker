@@ -5,8 +5,9 @@ set -e
 cd "$(dirname "$0")"
 JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 rm -rf build && mkdir -p build/classes
-aapt package -f -0 arsc -M AndroidManifest.xml -S res -A assets -I "$JAR" -F build/app.apk
-javac -nowarn --release 8 -cp "$JAR" -d build/classes src/app/sharedaytracker/*.java
+mkdir -p build/gen
+aapt package -f -m -J build/gen -0 arsc -M AndroidManifest.xml -S res -A assets -I "$JAR" -F build/app.apk
+javac -nowarn --release 8 -cp "$JAR" -d build/classes src/app/sharedaytracker/*.java build/gen/app/sharedaytracker/R.java
 dalvik-exchange --dex --min-sdk-version=26 --output=build/classes.dex build/classes
 (cd build && aapt add app.apk classes.dex >/dev/null)
 zipalign -f 4 build/app.apk build/aligned.apk

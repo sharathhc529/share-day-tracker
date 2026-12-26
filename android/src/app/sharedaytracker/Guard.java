@@ -336,7 +336,7 @@ class Guard {
       } catch (JSONException never) {
         return;
       }
-      settings.edit().putBoolean("owned", true).apply();
+      settings.edit().putBoolean("owned", true).putBoolean("out", false).apply();
       enter();
       host.changed();
     }
@@ -355,6 +355,8 @@ class Guard {
     } catch (JSONException never) {
       return;
     }
+    settings.edit().putBoolean("out", true).apply(); // widgets go blank too
+    Widget.drawAll(app, false);
     open = false;
     signInAgain(null);
   }

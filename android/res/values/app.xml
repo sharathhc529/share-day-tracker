@@ -5,6 +5,7 @@
   <style name="App" parent="@android:style/Theme.Material.NoActionBar">
     <item name="android:windowBackground">@color/black</item>
     <item name="android:statusBarColor">@color/black</item>
+    <item name="android:colorAccent">#FF4F00</item>
     <item name="android:navigationBarColor">@color/black</item>
   </style>
 </resources>

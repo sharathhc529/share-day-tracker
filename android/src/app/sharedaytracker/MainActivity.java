@@ -1,6 +1,9 @@
 package app.sharedaytracker;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -17,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Shows the screens and gives them files and prices through the Bridge. */
@@ -30,10 +34,12 @@ public class MainActivity extends Activity implements Guard.Host {
   private Guard guard;
   private boolean loaded;
   private String toSave;
+  private String screen; // the screen a widget asked for
 
   @Override
   protected void onCreate(Bundle state) {
     super.onCreate(state);
+    screen = state == null ? asked(getIntent()) : null;
     Safe safe = new PhoneSafe();
     market = new Market(getNoBackupFilesDir(), safe);
     files = new Files(getFilesDir());
@@ -54,11 +60,26 @@ public class MainActivity extends Activity implements Guard.Host {
     setContentView(both);
   }
 
+  private static String asked(Intent i) {
+    String s = i == null ? null : i.getStringExtra("screen");
+    return s != null && s.matches("(market|log|share-[a-z0-9&._-]{1,40})") ? s : null;
+  }
+
+  @Override
+  protected void onNewIntent(Intent i) {
+    super.onNewIntent(i);
+    String s = asked(i);
+    if (s == null) return;
+    if (loaded) web.evaluateJavascript("location.hash=" + JSONObject.quote(Uri.encode(s)), null);
+    else screen = s;
+  }
+
   /** The screens load only after the guard lets the person in. */
   @Override
   public void opened() {
     web.setVisibility(View.VISIBLE);
-    if (!loaded) web.loadUrl(HOME);
+    if (!loaded) web.loadUrl(screen == null ? HOME : HOME + "#" + Uri.encode(screen));
+    screen = null;
     loaded = true;
   }
 
@@ -83,6 +104,7 @@ public class MainActivity extends Activity implements Guard.Host {
   protected void onStop() {
     super.onStop();
     guard.stop();
+    Widget.afterApp(getApplicationContext());
   }
 
   /** Serves the bundled files. Nothing else can load inside the app. */
@@ -196,6 +218,37 @@ public class MainActivity extends Activity implements Guard.Host {
     }
 
     @JavascriptInterface
+    public String widgets() {
+      JSONArray out = new JSONArray();
+      try {
+        for (int id : Widget.ids(MainActivity.this)) out.put(new JSONObject().put("id", id).put("title", Widget.Setup.of(MainActivity.this, id).title()));
+      } catch (JSONException never) {
+        return "[]";
+      }
+      return out.toString();
+    }
+
+    @JavascriptInterface
+    public void setUpWidget(final int id) {
+      runOnUiThread(new Runnable() {
+        @Override
+        public void run() {
+          startActivity(new Intent(MainActivity.this, WidgetSetup.class).setData(Uri.parse("widget:" + id)).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));
+        }
+      });
+    }
+
+    @JavascriptInterface
+    public void addWidget() {
+      runOnUiThread(new Runnable() {
+        @Override
+        public void run() {
+          if (!pinWidget()) tell("Press and hold your home screen, choose Widgets, then Share day tracker.");
+        }
+      });
+    }
+
+    @JavascriptInterface
     public boolean hasToken() {
       return market.hasToken();
     }
@@ -244,6 +297,18 @@ public class MainActivity extends Activity implements Guard.Host {
           }
         }
       });
+    }
+  }
+
+  /** Asks the home screen to add a widget. Android 8 has this, but the build library does not. */
+  private boolean pinWidget() {
+    try {
+      AppWidgetManager m = AppWidgetManager.getInstance(this);
+      if (!(Boolean) AppWidgetManager.class.getMethod("isRequestPinAppWidgetSupported").invoke(m)) return false;
+      PendingIntent then = PendingIntent.getActivity(this, 1, new Intent(this, WidgetSetup.class), PendingIntent.FLAG_UPDATE_CURRENT | Widget.MUTABLE);
+      return (Boolean) AppWidgetManager.class.getMethod("requestPinAppWidget", ComponentName.class, Bundle.class, PendingIntent.class).invoke(m, new ComponentName(this, Widget.class), null, then);
+    } catch (ReflectiveOperationException | RuntimeException e) {
+      return false;
     }
   }
 
