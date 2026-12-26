@@ -102,6 +102,15 @@ func routes(t *Tracker) http.Handler {
 		reply(w, out[:min(len(out), 8)])
 	})
 
+	mux.HandleFunc("GET /api/past/{symbol}", func(w http.ResponseWriter, r *http.Request) {
+		out, err := t.Past(r.Context(), r.PathValue("symbol"))
+		if err != nil {
+			http.Error(w, err.Error(), 502)
+			return
+		}
+		reply(w, out)
+	})
+
 	change := func(edit func(sym string) (int, string)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			t.mu.Lock()

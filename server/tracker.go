@@ -380,3 +380,45 @@ func (t *Tracker) Wake() {
 	default:
 	}
 }
+
+type PastDay struct {
+	Date  string `json:"date"`
+	Share *Share `json:"share"`
+}
+
+// Past returns recent trading days, so the screens can check how the rule did.
+func (t *Tracker) Past(ctx context.Context, symbol string) ([]PastDay, error) {
+	t.mu.Lock()
+	i, ok := t.inst[symbol]
+	t.mu.Unlock()
+	if !ok {
+		return nil, errors.New("that share is not available yet")
+	}
+	now := t.now().In(ist)
+	c, err := t.up.Past(ctx, i.Key, "minutes", now.AddDate(0, 0, -21), now)
+	if err != nil {
+		return nil, err
+	}
+	days := map[string][]Candle{}
+	var dates []string
+	for _, x := range c {
+		d := x.At.Format(time.DateOnly)
+		if days[d] == nil {
+			dates = append(dates, d)
+		}
+		days[d] = append(days[d], x)
+	}
+	sort.Strings(dates)
+	out, prev := []PastDay{}, 0.0
+	for _, d := range dates {
+		day, _ := latestDay(days[d])
+		if len(day) == 0 {
+			continue
+		}
+		if prev > 0 {
+			out = append(out, PastDay{d, makeShare(i, prev, day)})
+		}
+		prev = day[len(day)-1].Close
+	}
+	return out, nil
+}

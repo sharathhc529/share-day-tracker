@@ -134,6 +134,21 @@ function route(method, url, body) {
     const L = q.length < 2 ? [] : [...list.values()].filter(x => x[0].includes(q) || x[1].toUpperCase().includes(q));
     return answer(200, L.sort((x, y) => y[0].startsWith(q) - x[0].startsWith(q) || (x[0] < y[0] ? -1 : 1)).slice(0, 8).map(x => ({symbol: x[0], name: x[1]})));
   }
+  if (what === 'past') return (async () => { // recent days, to check how the rule did
+    const i = list?.get(a);
+    if (!i) return answer(404, 'Not available yet.');
+    try {
+      const today = now().date, c = await candles(`${encodeURIComponent(i[2])}/minutes/1/${today}/${shift(today, -21)}`), out = [];
+      let before = 0;
+      for (const date of [...new Set(c.map(x => x.date))].sort()) {
+        const d = c.filter(x => x.date === date && x.min >= 0 && x.min < N).sort((x, y) => x.min - y.min);
+        if (!d.length) continue;
+        if (before) out.push({date, share: make(i, before, d)});
+        before = d.at(-1).c;
+      }
+      return answer(200, out);
+    } catch (e) { return answer(502, e.message); }
+  })();
   if (what === 'shares') {
     if (method === 'PUT') {
       if (!list?.has(a)) return answer(404, 'That share is not in the NSE list.');

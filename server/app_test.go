@@ -131,6 +131,13 @@ func TestLiveSessionAddsOrders(t *testing.T) {
 	}
 }
 
+func TestPastDays(t *testing.T) {
+	d, err := setup(t, "2026-12-26 10:49", 200, "").Past(context.Background(), "BOSCHLTD")
+	if err != nil || len(d) != 1 || d[0].Date != "2026-12-24" || len(d[0].Share.Price) != 375 {
+		t.Fatal(err, len(d))
+	}
+}
+
 func TestRefusedWithoutToken(t *testing.T) {
 	if tr := setup(t, "2026-12-26 10:49", 401, ""); tr.problem != errNeedsToken.Error() || !tr.ready {
 		t.Fatal(tr.problem)
