@@ -1,0 +1,4 @@
+- Added shares now show in the list straight away, with a reason if prices are not available yet
+- Type a name in "Find or add a share" to add any NSE share
+- Moves from sample prices to real prices by itself once they arrive
+- Checks for new versions and updates from inside the app

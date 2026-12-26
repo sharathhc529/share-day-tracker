@@ -1,0 +1,244 @@
+package app.sharedaytracker;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Shows the screens and gives them files and prices through the Bridge. */
+public class MainActivity extends Activity {
+  static final String HOME = "https://app.local/index.html";
+  private static final int SAVE = 1;
+  private WebView web;
+  private Market market;
+  private Files files;
+  private Updater updater;
+  private String toSave;
+
+  @Override
+  protected void onCreate(Bundle state) {
+    super.onCreate(state);
+    market = new Market(getNoBackupFilesDir());
+    files = new Files(getFilesDir());
+    updater = new Updater(getApplicationContext());
+    web = new WebView(this);
+    web.setBackgroundColor(0xFF101113);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setAllowFileAccess(false);
+    s.setAllowContentAccess(false);
+    web.setWebViewClient(new Pages());
+    web.addJavascriptInterface(new Bridge(), "Phone");
+    setContentView(web);
+    web.loadUrl(HOME);
+  }
+
+  /** Serves the bundled files. Nothing else can load inside the app. */
+  private class Pages extends WebViewClient {
+    @Override
+    public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+      String path = r.getUrl().getPath();
+      if ("app.local".equals(r.getUrl().getHost()) && path != null && path.length() > 1) {
+        try {
+          String type = path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "text/javascript" : "font/woff2";
+          return new WebResourceResponse(type, type.startsWith("text") ? "utf-8" : null, getAssets().open(path.substring(1)));
+        } catch (IOException missing) {
+          // fall through to an empty answer
+        }
+      }
+      return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
+    }
+
+    // Android 7 and later call this. No @Override, as the build library is Android 6.
+    public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+      Uri u = r.getUrl();
+      if ("app.local".equals(u.getHost())) return false;
+      if ("https".equals(u.getScheme())) {
+        try {
+          startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (RuntimeException noBrowser) {
+          return true;
+        }
+      }
+      return true;
+    }
+  }
+
+  private void answer(final int id, final int code, final String body) {
+    runOnUiThread(new Runnable() {
+      @Override
+      public void run() {
+        if (!isDestroyed()) web.evaluateJavascript("phoneAnswer(" + id + "," + code + "," + JSONObject.quote(body) + ")", null);
+      }
+    });
+  }
+
+  private class Bridge {
+    @JavascriptInterface
+    public void prices(final int id, final String path) {
+      market.run(new Runnable() {
+        @Override
+        public void run() {
+          Market.Answer a = market.prices(path);
+          answer(id, a.code, a.body);
+        }
+      });
+    }
+
+    @JavascriptInterface
+    public void shareList(final int id) {
+      market.run(new Runnable() {
+        @Override
+        public void run() {
+          Market.Answer a = market.shareList();
+          answer(id, a.code, a.body);
+        }
+      });
+    }
+
+    @JavascriptInterface
+    public void checkUpdate(final int id) {
+      market.run(new Runnable() {
+        @Override
+        public void run() {
+          Market.Answer a = updater.check();
+          answer(id, a.code, a.body);
+        }
+      });
+    }
+
+    @JavascriptInterface
+    public void installUpdate(final int id) {
+      market.run(new Runnable() {
+        @Override
+        public void run() {
+          Market.Answer a = updater.install();
+          answer(id, a.code, a.body);
+        }
+      });
+    }
+
+    @JavascriptInterface
+    public String version() {
+      return updater.version();
+    }
+
+    @JavascriptInterface
+    public boolean hasToken() {
+      return market.hasToken();
+    }
+
+    @JavascriptInterface
+    public boolean setToken(String t) {
+      return market.setToken(t);
+    }
+
+    @JavascriptInterface
+    public String read(String name) {
+      return files.read(name);
+    }
+
+    @JavascriptInterface
+    public boolean write(String name, String text) {
+      return files.write(name, text);
+    }
+
+    @JavascriptInterface
+    public boolean remove(String name) {
+      return files.remove(name);
+    }
+
+    @JavascriptInterface
+    public String list(String folder) {
+      return new JSONArray(files.list(folder)).toString();
+    }
+
+    @JavascriptInterface
+    public boolean dark() {
+      return isDark(getResources().getConfiguration());
+    }
+
+    @JavascriptInterface
+    public void save(final String name, final String text) {
+      runOnUiThread(new Runnable() {
+        @Override
+        public void run() {
+          toSave = text;
+          Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv").putExtra(Intent.EXTRA_TITLE, name);
+          try {
+            startActivityForResult(i, SAVE);
+          } catch (RuntimeException noPicker) {
+            tell("This phone has no app to save files with.");
+          }
+        }
+      });
+    }
+  }
+
+  private void tell(String message) {
+    android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
+  }
+
+  @Override
+  protected void onActivityResult(int request, int result, Intent data) {
+    if (request != SAVE || result != RESULT_OK || data == null || toSave == null) return;
+    try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+      out.write(toSave.getBytes("UTF-8"));
+      tell("Saved");
+    } catch (IOException | RuntimeException e) {
+      tell("The file could not be saved.");
+    }
+    toSave = null;
+  }
+
+  static boolean isDark(Configuration c) {
+    return (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+  }
+
+  @Override
+  public void onConfigurationChanged(Configuration c) {
+    super.onConfigurationChanged(c);
+    web.evaluateJavascript("window.phoneTheme&&phoneTheme(" + isDark(c) + ")", null);
+  }
+
+  @Override
+  public void onBackPressed() {
+    if (web.canGoBack()) web.goBack();
+    else super.onBackPressed();
+  }
+
+  @Override
+  protected void onPause() {
+    super.onPause();
+    web.onPause();
+    web.pauseTimers(); // no price requests while the app is hidden
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    web.resumeTimers();
+    web.onResume();
+    web.evaluateJavascript("window.phoneBack&&phoneBack()", null);
+  }
+
+  @Override
+  protected void onDestroy() {
+    market.stop();
+    web.destroy();
+    super.onDestroy();
+  }
+}
