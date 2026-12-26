@@ -77,7 +77,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th{font
 </style>
 <section id="share">
 <div class="card"><div class="row"><div><h2 id="sname"></h2><div id="price"></div><div id="chg" class="sig" style="font-size:17px"></div></div><div id="verdict"></div></div>
-<div id="plan"></div>
+<div id="plan"></div><div id="held"></div>
 <div class="row" style="margin-top:14px"><div class="tf" id="tf" role="group" aria-label="Candle length"><button data-tf="1">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button></div><select id="ctype" aria-label="Chart type"><option value="ha">Heikin Ashi</option><option value="c">Candles</option><option value="l">Line</option></select></div>
 <div class="chips" id="chips" role="group" aria-label="Indicators on the chart"><button data-on="bb" style="--c:var(--bb)">BB 20 2</button><button data-on="st" style="--c:var(--cd)">SuperTrend 10 3</button><button data-on="rsi" style="--c:var(--rsi)">RSI 14</button><button data-on="vw" style="--c:var(--ink)">Average price</button><button data-on="zn" style="--c:var(--up)">Buy and sell zones</button></div>
 <p id="read" class="dim" style="margin-top:10px"></p><svg id="chart" tabindex="0" role="img" aria-label="Price candles. Left and right arrow keys read each candle."></svg><svg id="rsi" role="img" aria-label="RSI 14, with lines at 70, 50 and 30"></svg>
@@ -93,6 +93,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th{font
 </section>
 
 <style>
+.gs{border:2px solid var(--c);border-radius:12px;padding:12px 14px;margin-top:4px;display:grid;gap:6px;font-size:15px}.gs h4{margin:0;font-size:19px;font-weight:600;line-height:1.2;color:var(--c)}.gs b{font-weight:600}.gm{position:relative;height:12px;border-radius:6px;margin-top:4px;background:linear-gradient(90deg,var(--down),var(--line) 50%,var(--up))}.gm i{position:absolute;top:-5px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
 .ent{display:grid;gap:8px}.ent svg{width:100%;height:56px;display:block}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-size:15px}.stats span{display:block;color:var(--dim);font-size:13px}
 #entries{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}#entries .card{margin:0}.top{margin:18px 0 12px}
 #toast{position:fixed;z-index:6;left:16px;right:16px;bottom:88px;max-width:420px;margin:auto;background:#101113;color:#f5f5f5;border:1px solid #43474d;border-radius:12px;padding:6px 8px 6px 16px;min-height:56px}#toast button{color:#ff8a55;font-weight:600;padding:0 12px}
@@ -195,9 +196,14 @@ function recordOf(L){const n={1:0,'-1':0},h={1:0,'-1':0};for(const{o,end}of L)fo
 const past={};
 function pastOf(o){
   if(!isLive(S.d))return SD.map((_,i)=>i+1).filter(d=>d!==S.d).flatMap(d=>get(o.id,d)||[]);
+  const L=earlier(o);return L&&L.filter(x=>x.date<S.d).map(x=>x.o)}
+function earlier(o){
   if(o.id.startsWith('own-')||!o.symbol)return[];
-  if(!past[o.id]){past[o.id]={days:null};fetch('/api/past/'+encodeURIComponent(o.symbol)).then(async r=>{if(!r.ok)throw 0;past[o.id].days=(await r.json()).map(x=>({date:x.date,o:build(x.share)}))}).catch(()=>{past[o.id].days=[];setTimeout(()=>delete past[o.id],6e4)}).finally(()=>{if(S.id===o.id)draw(false)})}
-  return past[o.id].days&&past[o.id].days.filter(x=>x.date<S.d).map(x=>x.o)}
+  if(!past[o.id]){past[o.id]={days:null};fetch('/api/past/'+encodeURIComponent(o.symbol)).then(async r=>{if(!r.ok)throw 0;past[o.id].days=(await r.json()).map(x=>({date:x.date,o:build(x.share)}))}).catch(()=>{past[o.id].days=[];setTimeout(()=>delete past[o.id],6e4)}).finally(()=>{if(S.id===o.id||S.v==='log')draw(false)})}
+  return past[o.id].days}
+// The latest purchase of this share, shown on its own screen.
+function heldCard(o){const l=logs.filter(l=>l.sid===o.id&&l.act==='Bought'&&!!l.own===o.id.startsWith('own-')&&(l.own||(isLive(S.d)?isLive(l.d):l.d===S.d))).sort((a,b)=>b.at-a.at).find(l=>{const x=since(l);return x&&!x.wait}),b=$('held');if(!l){b.innerHTML='';return}
+  const x=since(l);b.innerHTML=`<p style="margin:0 0 6px">You bought at ${rs(l.p)}, ${tm(l.t)}${isLive(l.d)?', '+dayName(l.d):''}. Now <b class="${dir(x.m)}" style="font-weight:600">${pc(x.m)}</b></p>`+guessCard(l,x)}
 function planCard(o,t){
   const p=planOf(o,t),b=$('plan'),r2=v=>rs(Math.round(v*20)/20);b.hidden=$('rec').parentElement.hidden=!p;if(!p)return;
   b.style.setProperty('--c',`var(--${W[p.s]})`);const next=S.t>=N;
@@ -205,7 +211,7 @@ function planCard(o,t){
   <div class="z"><div><span class="up">▲ Buy zone</span><b>${r2(p.buy[0])} to ${r2(p.buy[1])}</b><span>Near ${p.bw}</span></div><div><span class="down">▼ Sell zone</span><b>${r2(p.sell[0])} to ${r2(p.sell[1])}</b><span>Near ${p.sw}</span></div><div><span>Buy idea fails below</span><b>${r2(p.cut)}</b></div><div><span>Sell idea fails above</span><b>${r2(p.over)}</b></div></div><p class="dim">A calculation from past prices, not advice. News can break any level.</p>`;
   const old=pastOf(o);if(old===null){$('rec').innerHTML='<p class="dim" style="margin-top:6px">Checking earlier days…</p>';return}
   const R=recordOf([...old.map(x=>({o:x,end:x.p.length-1})),{o,end:t}]),row=(k,l,d)=>{const n=R.n[k],q=n?R.h[k]/n*100:0;return `<div style="margin-top:12px"><div class="row"><span>${l}</span><b style="font-weight:500">${n?`${R.h[k]} of ${n} (${q.toFixed(0)}%)`:'No signals'}</b></div><div style="position:relative;height:12px;border-radius:4px;background:var(--line);margin-top:4px"><i style="display:block;height:12px;border-radius:4px;width:${q}%;background:var(--${d})"></i><i style="position:absolute;left:50%;top:-3px;height:18px;width:2px;background:var(--ink)"></i></div></div>`},n=R.n[1]+R.n[-1],q=n?(R.h[1]+R.h[-1])/n*100:0;
-  $('rec').innerHTML=`<p style="margin-top:6px">${n<30?'Too few signals yet to judge it.':q<53?'<b style="font-weight:600">No better than a coin toss for this share.</b>':q<58?'Slightly better than a coin toss for this share.':'Right more often than not on these days.'}</p>${row(1,'Up signal, price higher 30 min later','up')}${row(-1,'Down signal, price lower 30 min later','down')}<p class="dim" style="margin-top:10px">The black line marks 50%, a coin toss. ${o.nb?'Sample prices, so this says nothing about real shares.':`Checked every 15 minutes over ${R.days} trading day${R.days===1?'':'s'}, before brokerage and taxes.`} Past results do not show what comes next.</p>`}
+  $('rec').innerHTML=`<p style="margin-top:6px">${n<30?'Too few signals yet to judge it.':q<47?'<b style="font-weight:600">Worse than a coin toss for this share.</b>':q<53?'<b style="font-weight:600">No better than a coin toss for this share.</b>':q<58?'Slightly better than a coin toss for this share.':'Right more often than not on these days.'}</p>${row(1,'Up signal, price higher 30 min later','up')}${row(-1,'Down signal, price lower 30 min later','down')}<p class="dim" style="margin-top:10px">The black line marks 50%, a coin toss. ${o.nb?'Sample prices, so this says nothing about real shares.':`Checked every 15 minutes over ${R.days} trading day${R.days===1?'':'s'}, before brokerage and taxes.`} Past results do not show what comes next.</p>`}
 let view=null;
 const f2=v=>v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 function chart(o,t){
@@ -244,7 +250,7 @@ function flow(o,t,w){const L=4,R=74;
 
 function share(){
   const o=get(S.id)||(S.id=shares()[0].id,shares()[0]),t=at(o),c=cg(o,t),s=o.sig[t],I=o.ind[t];
-  $('sname').textContent=o.name;$('price').textContent=rs(o.p[t]);$('chg').className='sig '+dir(c);$('chg').textContent=`${pc(c)} (${rs(Math.abs(o.p[t]-o.prev))}) today`;$('verdict').className=W[s];$('verdict').textContent=A[s];planCard(o,t);chart(o,t);
+  $('sname').textContent=o.name;$('price').textContent=rs(o.p[t]);$('chg').className='sig '+dir(c);$('chg').textContent=`${pc(c)} (${rs(Math.abs(o.p[t]-o.prev))}) today`;$('verdict').className=W[s];$('verdict').textContent=A[s];planCard(o,t);heldCard(o);chart(o,t);
   const n=k=>I.vt.filter(x=>x===k).length;$('why').textContent=`Indicators: ${n(1)} up, ${n(0)} neutral, ${n(-1)} down`;
   $('ind').innerHTML=[['Trend',`Short average ${Math.abs(I.tr).toFixed(2)}% ${I.tr>=0?'above':'below'} the long one`],['Average traded price',`Price is ${Math.abs(I.vd).toFixed(2)}% ${I.vd>=0?'above':'below'} it`],['RSI 14',I.rsi==null?'Needs 15 minutes of prices':`${I.rsi.toFixed(0)} out of 100`],['Buying pressure',`Buyers ${I.bp.toFixed(0)}% of the last 30 min`],['SuperTrend 10 3',I.st==null?'Needs 10 minutes of prices':`Price is ${I.sd>0?'above':'below'} its line at ${f2(I.st)}`],['Bollinger Bands 20 2',I.bm==null?'Needs 20 minutes of prices':I.bz>1?'Price is above the upper band':I.bz<-1?'Price is below the lower band':Math.abs(I.bz)<=.25?'Price is near the middle band':`Price is in the ${I.bz>0?'upper':'lower'} half`]].map(([a,b],i)=>`<div><b>${a}</b><span class="sig ${W[I.vt[i]]}">${A[I.vt[i]]}</span><div class="dim">${b}</div></div>`).join('')+`<p class="dim" style="grid-column:1/-1">These use 1-minute prices. Three more ups than downs makes it Up, three more downs makes it Down, anything else is Neutral. It must hold for 5 minutes before it changes. This describes the day so far, not what comes next.</p>`;
   const B=o.cb[t],Q=o.cs[t],bp=B+Q?B/(B+Q)*100:50,sum=a=>a.slice(0,t+1).reduce((x,y)=>x+y,0);let h=`<div class="split"><i style="width:${bp}%;background:var(--up)"></i><i style="flex:1;background:var(--down)"></i></div><div class="two">`;
@@ -256,11 +262,42 @@ function share(){
   if(o.nb){if(t>=N)h+='<p class="dim" style="margin-top:12px">The exchange has closed, so no orders are waiting.</p>';else{const r=rng(o.k*999+t*31+S.d),tk=o.p[t]>1000?.5:.05,z=(B+Q)/(t+1)/3;h+=`<h3 style="margin-top:18px">Orders waiting now</h3><table><thead><tr><th>Buy quantity</th><th>Buy price</th><th>Sell price</th><th>Sell quantity</th></tr></thead><tbody>${[1,2,3,4,5].map(i=>`<tr><td>${num(z*(.4+r())*I.bp/50*(1+i*.2))}</td><td class="up">${(o.p[t]-tk*i).toFixed(2)}</td><td class="down">${(o.p[t]+tk*i).toFixed(2)}</td><td>${num(z*(.4+r())*(2-I.bp/50)*(1+i*.2))}</td></tr>`).join('')}</tbody></table>`}}
   $('bs').innerHTML=h;$('logb').textContent=`Log at ${rs(o.p[t])}, ${tm(t)}`;evs($('ev'),o.ev.filter(e=>e.t<=t).reverse(),'one')}
 
-const o_len=o=>o.p.length-1;
-const since=l=>{const o=get(l.sid,l.d);if(!o||l.t>=o.p.length)return null;const z=l.d===S.d||l.own?at(o):o.p.length-1;if(z<l.t)return{wait:1};return{o,z,now:o.p[z],m:(o.p[z]/l.p-1)*100,hi:Math.max(l.p,...o.h.slice(l.t+1,z+1)),lo:Math.min(l.p,...o.l.slice(l.t+1,z+1))}};
+const newestLive=()=>Object.keys(LD).sort().at(-1);
+// Everything from the moment it was logged up to the app's clock, over later days too.
+const since=l=>{
+  const live=isLive(l.d)&&!l.own,cur=!live?(l.own||l.d===S.d?S.d:l.d):isLive(S.d)?S.d:newestLive();
+  if(live&&cur<l.d)return{wait:1};
+  const o=get(l.sid,cur);if(!o)return null;const z=cur===S.d?at(o):o.p.length-1;
+  if(!live||cur===l.d){if(l.t>=o.p.length)return null;if(z<l.t)return{wait:1}}
+  const parts=[];
+  if(live&&cur>l.d){const all=new Map((earlier(o)||[]).map(x=>[x.date,x.o]));for(const d in LD){const x=get(l.sid,d);if(x)all.set(d,x)}
+    for(const d of [...all.keys()].filter(d=>d>=l.d&&d<cur).sort()){const x=all.get(d);parts.push([x,d===l.d?l.t:0,x.p.length-1])}parts.push([o,0,z])}
+  else parts.push([o,l.t,z]);
+  const path=[l.p],hi=[l.p],lo=[l.p];parts.forEach(([x,a,b],k)=>{const from=k===0&&(!live||cur===l.d||parts.length>1&&a===l.t)?a+1:a;path.push(...x.p.slice(from,b+1));hi.push(...x.h.slice(from,b+1));lo.push(...x.l.slice(from,b+1))});
+  return{o,z,path,cur,days:parts.length,now:o.p[z],m:(o.p[z]/l.p-1)*100,hi:Math.max(...hi),lo:Math.min(...lo),done:cur!==S.d||S.t>=N||z>=o.p.length-1&&!!LD[cur]?.closed}};
+
+// The trend guess: how strongly the price has moved since a point in time, against its usual noise.
+function guessOf(o,z,path){
+  const n=path.length-1;if(n<15||z<20)return null;let v=0,k=0;for(let i=Math.max(1,z-119);i<=z;i++){v+=(o.p[i]/o.p[i-1]-1)**2;k++}
+  const sd=Math.sqrt(v/k)||1e-6,now=path[n],cap=(x,m)=>Math.max(-1,Math.min(1,x/m)),pull=a=>cap((now/path[n-a]-1)/(sd*Math.sqrt(a)),2),r=Math.min(30,n),A1=pull(n),B1=pull(r),sig=o.sig[z],bp=cap(o.ind[z].bp-50,10);
+  const drift=(now/path[n-r]-1)/r*30*.3,band=sd*Math.sqrt(30);
+  return{score:Math.round(100*(.3*A1+.3*B1+.25*sig+.15*bp)),A1,B1,sig,bp,lo:now*(1+drift-band),hi:now*(1+drift+band)}}
+const tested={};
+// Replays the same guess on earlier days: bought an hour ago, right 30 minutes later?
+function guessRecord(o){
+  const old=pastOf(o);if(old===null)return null;const key=[o.id,S.d,old.length].join();
+  return tested[key]??=(()=>{let n=0,h=0;for(const x of old)for(let i=75;i+30<x.p.length;i+=15){const g=guessOf(x,i,x.p.slice(i-60,i+1));if(!g||Math.abs(g.score)<35)continue;n++;h+=sgn(x.p[i+30]-x.p[i],0)===Math.sign(g.score)}return{n,h}})()}
+function guessCard(l,x){
+  const g=guessOf(x.o,x.z,x.path);if(!g)return'<p class="dim">The trend guess needs about 15 minutes of prices after you log a share.</p>';
+  const s=g.score>=35?1:g.score<=-35?-1:0,word={Bought:{1:'Hold, or buy more',0:'Hold and watch','-1':'Think about selling'},Sold:{1:'Think about buying back',0:'Stay out and watch','-1':'Selling looks right so far'},Watching:{1:'Think about buying',0:'Keep watching','-1':'Leave it for now'}}[l.act]?.[s]||'Keep watching';
+  const say=v=>v>.35?'up':v<-.35?'down':'flat',R=guessRecord(x.o),q=R?.n?R.h/R.n*100:0,smp=!isLive(l.d)&&!l.own;
+  return `<div class="gs" style="--c:var(--${W[s]})"><span class="dim">Trend guess</span><h4>${A[s][0]} ${word}</h4><div class="gm" role="img" aria-label="Trend score ${g.score}, from minus 100 for sell to 100 for buy"><i style="left:${50+g.score/2}%"></i></div><div class="row dim" style="font-size:13px"><span>Sell</span><span>No push</span><span>Buy</span></div>
+  <p>Since you logged it the trend is <b>${say(g.A1)}</b>, the last half hour is <b>${say(g.B1)}</b>, the signal is <b>${['down','neutral','up'][g.sig+1]}</b> and ${g.bp>.2?'buyers are stronger':g.bp<-.2?'sellers are stronger':'buyers and sellers are even'}.</p>
+  <p>Guess for the next 30 minutes of trading: <b>${rs(Math.round(g.lo*20)/20)} to ${rs(Math.round(g.hi*20)/20)}</b></p>
+  <p class="dim">${R===null?'Checking this guess on earlier days…':R.n<20?'Not enough earlier days to check this guess.':`On ${R.n} earlier checks${smp?' with sample prices':''} it was right ${q.toFixed(0)}% of the time${q<47?', <b>worse than a coin toss</b>':q<53?', <b>no better than a coin toss</b>':''}.`} It follows the trend and can be wrong. Not advice.</p></div>`}
 function log(){
   $('entries').innerHTML=[...logs].sort((a,b)=>b.at-a.at).map(l=>{const x=since(l),f=(a,b)=>`<div><span>${a}</span>${b}</div>`;
-    return `<article class="card ent"><div class="row"><h3>${esc(l.name)}</h3><button class="sub" data-del="${esc(l.id)}">Delete</button></div><p>${esc(l.act)}${l.q?` ${num(l.q)} shares`:''} at ${rs(l.p)}, ${tm(l.t)}${l.own?'':`<span class="dim"> · ${esc(dayName(l.d))}</span>`}</p>${l.note?`<p class="dim">${esc(l.note)}</p>`:''}${!x?'<p class="dim">Prices for this share are no longer loaded.</p>':x.wait?`<p class="dim">The clock is before ${tm(l.t)}. Move it forward to track this entry.</p>`:`${x.z>l.t?spark(x.o,l.t,x.z,300,56,dir(x.m)):''}<div class="stats">${f(x.z>=N||(isLive(l.d)&&LD[l.d]?.closed&&x.z>=o_len(x.o))?'At close':'Now, '+tm(x.z),rs(x.now))}${f('Since you logged it',`<b class="${dir(x.m)}">${pc(x.m)}</b>`)}${f('High / low since',rs(x.hi)+' / '+rs(x.lo))}${f('Buyers then',l.bp.toFixed(0)+'%, signal '+A[l.sig])}${l.act==='Bought'&&l.q?f('Gain or loss',`<b class="${dir(x.m)}">${x.now<l.p?'−':'+'}${rs(Math.abs(x.now-l.p)*l.q)}</b>`):''}</div>`}</article>`}).join('')||'<div class="card"><h3>No shares logged yet</h3><p class="dim" style="margin:6px 0 12px">Open a share and tap Log. It is then followed here until the exchange closes.</p><button class="go" data-v="share">Open a share</button></div>'}
+    return `<article class="card ent"><div class="row"><h3>${esc(l.name)}</h3><button class="sub" data-del="${esc(l.id)}">Delete</button></div><p>${esc(l.act)}${l.q?` ${num(l.q)} shares`:''} at ${rs(l.p)}, ${tm(l.t)}${l.own?'':`<span class="dim"> · ${esc(dayName(l.d))}</span>`}</p>${l.note?`<p class="dim">${esc(l.note)}</p>`:''}${!x?'<p class="dim">Prices for this share are no longer loaded.</p>':x.wait?`<p class="dim">The clock is before ${tm(l.t)}. Move it forward to track this entry.</p>`:`${x.path.length>2?spark({p:x.path},0,x.path.length-1,300,56,dir(x.m)):''}<div class="stats">${f(x.done?'At close'+(isLive(x.cur)&&x.cur!==l.d?', '+dayName(x.cur):''):'Now, '+tm(x.z),rs(x.now))}${f('Since you logged it',`<b class="${dir(x.m)}">${pc(x.m)}</b>`)}${f('High / low since',rs(x.hi)+' / '+rs(x.lo))}${f('Buyers then',l.bp.toFixed(0)+'%, signal '+A[l.sig])}${l.act==='Bought'&&l.q?f('Gain or loss',`<b class="${dir(x.m)}">${x.now<l.p?'−':'+'}${rs(Math.abs(x.now-l.p)*l.q)}</b>`):''}</div>${guessCard(l,x)}`}</article>`}).join('')||'<div class="card"><h3>No shares logged yet</h3><p class="dim" style="margin:6px 0 12px">Open a share and tap Log. It is then followed here until the exchange closes.</p><button class="go" data-v="share">Open a share</button></div>'}
 const allEv=()=>shares().flatMap(o=>o.ev.filter(e=>e.t<=S.t).map(e=>({...e,n:o.name}))).sort((a,b)=>b.t-a.t);
 function close(){
   const L=shares().map(o=>({o,t:at(o),c:cg(o,at(o))})).sort((a,b)=>b.c-a.c),mx=Math.max(...L.map(x=>Math.abs(x.c)),.1),r=L.filter(x=>x.c>.004).length,f=L.filter(x=>x.c<-.004).length;

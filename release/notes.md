@@ -1,3 +1,5 @@
+- Trend guess for every logged share: from when you bought it until now, with a nudge to buy, hold or sell and how often such guesses were right
+- My log now follows a share over the following days, not only the day you logged it
 - Buy and sell zones on each share, shown on the chart, with how often the rule was right on recent days
 - Added shares now show in the list straight away, with a reason if prices are not available yet
 - Type a name in "Find or add a share" to add any NSE share
