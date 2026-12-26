@@ -1,3 +1,2 @@
-- New Picks tab: active, stable shares near a price you type, from about 200 large NSE companies checked once a day
-- Buy in Picks shows the total cost and logs the purchase; it places no order
-- Settings moved to the button at the top
+- A tick box on every section: untick it to hide the section right there
+- Settings shows your hidden sections first, each with a sample of how it looks, ready to tick back on
