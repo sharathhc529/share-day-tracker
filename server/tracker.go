@@ -422,3 +422,104 @@ func (t *Tracker) Past(ctx context.Context, symbol string) ([]PastDay, error) {
 	}
 	return out, nil
 }
+
+// DayOn returns any past trading day, read once from Upstox and then kept.
+func (t *Tracker) DayOn(ctx context.Context, date string) (*Day, error) {
+	d, err := time.ParseInLocation(time.DateOnly, date, ist)
+	if err != nil || d.After(t.now()) {
+		return nil, errors.New("Pick a date up to today.")
+	}
+	day := &Day{Date: date, Updated: t.now().UnixMilli()}
+	_ = t.store.Read("days/"+date+".json", day)
+	have := map[string]bool{}
+	for _, s := range day.Shares {
+		have[s.Symbol] = true
+	}
+	t.mu.Lock()
+	var want []Instrument
+	for _, s := range t.symbols {
+		if i, ok := t.inst[s]; ok && !have[s] {
+			want = append(want, i)
+		}
+	}
+	t.mu.Unlock()
+	res, bad := make([]*Share, len(want)), make([]error, len(want))
+	gate, wg := make(chan struct{}, 4), sync.WaitGroup{}
+	for n, i := range want {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			gate <- struct{}{}
+			defer func() { <-gate }()
+			c, err := t.up.Past(ctx, i.Key, "minutes", d, d)
+			c, on := latestDay(c)
+			if err != nil || len(c) == 0 || on != date {
+				bad[n] = err
+				return
+			}
+			days, err := t.up.Past(ctx, i.Key, "days", d.AddDate(0, 0, -15), d.AddDate(0, 0, -1))
+			if err != nil {
+				bad[n] = err
+				return
+			}
+			prev, last := c[0].Open, time.Time{}
+			for _, x := range days {
+				if x.At.After(last) {
+					last, prev = x.At, x.Close
+				}
+			}
+			res[n] = makeShare(i, prev, c)
+		}()
+	}
+	wg.Wait()
+	var failed error
+	added := false
+	for n := range want {
+		if bad[n] != nil {
+			failed = bad[n]
+		}
+		if res[n] != nil {
+			day.Shares, added = append(day.Shares, res[n]), true
+		}
+	}
+	if len(day.Shares) == 0 {
+		if failed != nil {
+			return nil, failed
+		}
+		return nil, errors.New("The exchange was closed on that day, or there are no prices for it.")
+	}
+	if added && failed == nil && date < t.now().In(ist).Format(time.DateOnly) {
+		if err := t.store.Write("days/"+date+".json", day); err != nil {
+			log.Print(err)
+		}
+	}
+	return day, nil
+}
+
+type DailyPrice struct {
+	Date  string  `json:"date"`
+	High  float64 `json:"h"`
+	Low   float64 `json:"l"`
+	Close float64 `json:"c"`
+}
+
+// Since returns daily prices from a date until now, oldest first.
+func (t *Tracker) Since(ctx context.Context, symbol, from string) ([]DailyPrice, error) {
+	f, err := time.ParseInLocation(time.DateOnly, from, ist)
+	t.mu.Lock()
+	i, ok := t.inst[symbol]
+	t.mu.Unlock()
+	if err != nil || !ok {
+		return nil, errors.New("Prices for this share are not available yet.")
+	}
+	c, err := t.up.Past(ctx, i.Key, "days", f, t.now().In(ist))
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(c, func(a, b int) bool { return c[a].At.Before(c[b].At) })
+	out := []DailyPrice{}
+	for _, x := range c {
+		out = append(out, DailyPrice{x.At.Format(time.DateOnly), x.High, x.Low, x.Close})
+	}
+	return out, nil
+}

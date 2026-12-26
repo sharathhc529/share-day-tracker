@@ -23,7 +23,8 @@ input,select,textarea{width:100%;min-height:44px;background:var(--card);border:1
 <style>
 header{background:#101113;color:#f5f5f5;padding-block:14px 10px}
 header h1{font-size:19px;font-weight:500}header .dim{color:#b4b8bd}
-#clock{font-size:42px;font-weight:500;line-height:1.05;letter-spacing:-.02em}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hd{display:flex;gap:8px;align-items:center}.hd>div{flex:1}.hd #day{max-width:172px}.cal{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;background:#24262a;border:1px solid #43474d;border-radius:10px}.cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}.cal:focus-within{outline:3px solid var(--hot)}#ctl summary{min-height:36px;line-height:36px;font-size:14px;color:#b4b8bd;cursor:pointer}
+#clock{font-size:28px;font-weight:500;line-height:1.05;letter-spacing:-.02em}
 #play{background:var(--hot);color:#101113;font-weight:600;padding:0 16px;min-width:88px}#speed,#day{width:auto;background:#24262a;border-color:#43474d;color:#f5f5f5}
 #t{appearance:none;-webkit-appearance:none;display:block;border:0;padding:0;border-radius:0;height:44px;background:repeating-linear-gradient(90deg,#6d7279 0 1px,#0000 1px calc(100%/25)) 0 50%/100% 16px no-repeat}
 #t::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:40px;background:var(--hot);border-radius:3px;box-shadow:0 0 0 4px #101113}
@@ -33,12 +34,11 @@ nav{position:fixed;z-index:5;inset:auto 0 0;background:#101113;display:flex;padd
 nav button{flex:1;color:#b4b8bd;font-size:14px;padding:0 2px;min-height:52px;white-space:nowrap}nav button[aria-current=page]{color:#101113;background:var(--hot);font-weight:600}
 </style>
 <header><div class="in">
-<div class="row"><h1>Share day tracker</h1><select id="day" aria-label="Day"></select></div>
-<div class="row" style="margin-top:6px"><div><div id="clock">12:40</div><div class="dim" id="state">Exchange open</div></div>
-<div class="row"><select id="speed" aria-label="Speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select><button id="play">Play</button></div></div>
+<h1 class="vh">Share day tracker</h1><div class="hd"><div><div id="clock">12:40</div><div class="dim" id="state">Loading</div></div><select id="day" aria-label="Day"></select><label class="cal" title="Pick a date"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5"/></svg><input type="date" id="pick" aria-label="Pick a date"></label></div>
+<details id="ctl"><summary>Replay the day</summary><div class="row" style="flex-wrap:nowrap"><button id="play">Play</button><select id="speed" aria-label="Speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select></div>
 <input type="range" id="t" min="0" max="375" value="205" aria-label="Time in the trading day">
-<div class="scale"><span>9:15 open</span><span>12:22</span><span>3:30 close</span></div>
-<p class="dim" id="src" style="margin-top:6px">Loading prices…</p>
+<div class="scale"><span>9:15 open</span><span>12:22</span><span>3:30 close</span></div></details>
+<p class="dim" id="src" style="margin-top:0;font-size:13px">Loading prices…</p>
 </div></header>
 <div class="in" id="upd" hidden><div class="card row"><div style="flex:1 1 180px"><b id="uv" style="font-weight:500"></b><p class="dim" id="un" style="white-space:pre-line"></p></div><button class="go" id="ugo">Update</button></div></div>
 <div class="in" id="prob" hidden><p class="card" role="status"></p></div>
@@ -46,21 +46,24 @@ nav button{flex:1;color:#b4b8bd;font-size:14px;padding:0 2px;min-height:52px;whi
 
 <style>
 main{padding-block:6px 24px}.seg{display:flex;gap:6px;margin-top:12px}.seg button{flex:1;background:var(--card);line-height:1.15;padding:10px 4px;font-size:14px}.seg b{display:block;font-size:26px;font-weight:500}.seg [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
-.find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:8px;margin-top:12px}
+.find{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;margin-top:12px}
 #list{background:var(--card);border-radius:14px;margin-top:12px;overflow:hidden}
 #list button{display:grid;grid-template-columns:minmax(0,1fr) 72px 104px;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 14px;border-radius:0;border-bottom:1px solid var(--line)}
 #list button:last-child{border:0}#list button:focus-visible{outline-offset:-3px}#list strong{font-weight:500;display:block;line-height:1.25}#list .r{text-align:right;line-height:1.3}#list svg{width:72px;height:32px}
+#q{grid-column:1/-1}#toast{flex-wrap:nowrap}#toast button{flex:none}#edit{padding:0;background:var(--card)}#edit[aria-pressed=true]{background:var(--ink);color:var(--card)}#list .rm{display:none;color:var(--down);font-weight:600;text-align:right}.edit #list .rm{display:block}.edit #list .r{display:none}#now h3{margin-bottom:2px}#now h4{margin:12px 0 0;font-size:14px;font-weight:400;color:var(--dim)}.dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;border-top:1px solid var(--line);border-radius:0;padding:9px 0;align-items:center;line-height:1.3}.dr b{font-weight:500}.dr .dim{font-size:13px}
+main>section{animation:in .16s ease-out}@keyframes in{from{opacity:0;transform:translateY(5px)}}
 #list .on{background:light-dark(#fff1ea,#33231b)}
 @media(min-width:900px){body{padding-bottom:0}nav{position:static;max-width:1240px;margin:auto;background:none;padding:12px 16px 0;gap:6px}nav button{flex:none;padding:0 20px;min-height:44px;color:var(--ink)}
 body:is([data-v=market],[data-v=share]) main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px}body:is([data-v=market],[data-v=share]) main>:is(#market,#share){display:block!important}nav [data-v=share]{display:none}}
 </style>
 <main class="in">
 <section id="market">
+<div class="card" id="now" data-s="now"></div>
+<div class="find" data-s="find"><input id="q" type="search" placeholder="Search or add a share" aria-label="Search or add a share"><select id="sort" aria-label="Sort"><option value="move">Top gainers</option><option value="fall">Top losers</option><option value="buy">Most buyers</option><option value="name">Name</option></select><button class="sub" id="edit" aria-pressed="false">Edit</button></div>
 <div class="seg" id="seg" data-s="seg"></div>
-<div class="find" data-s="find"><input id="q" type="search" placeholder="Find or add a share" aria-label="Find or add a share"><select id="sort" aria-label="Sort"><option value="move">Top gainers</option><option value="fall">Top losers</option><option value="buy">Most buyers</option><option value="name">Name</option></select></div>
+<div id="more" class="card" hidden></div>
 <div id="list"></div><p id="none" class="card" hidden>No share in your list matches this.</p>
 <div id="more" class="card" hidden></div><div id="pend" class="card" hidden></div>
-<details class="card" id="pickbox" data-s="pick"><summary>Add or remove NSE shares</summary><input id="find" type="search" placeholder="Company or symbol, e.g. BOSCHLTD" aria-label="Find an NSE share" style="margin-top:10px"><div id="found"></div><div id="mine" style="margin-top:8px"></div><p id="fmsg" role="status"></p></details>
 <details class="card" data-s="own"><summary>Use your own prices</summary><p class="dim" style="margin:8px 0">Paste one line per minute or per reading: time, price, buy quantity, sell quantity.</p>
 <form id="own" style="display:grid;gap:8px"><input id="oname" placeholder="Share name" aria-label="Share name" maxlength="40"><input id="oprev" inputmode="decimal" placeholder="Yesterday's close (optional)" aria-label="Yesterday's close"><textarea id="ocsv" rows="5" aria-label="Prices" placeholder="09:15, 1520.50, 1200, 900&#10;09:20, 1524.00, 1500, 700"></textarea><button class="go">Add share</button><p id="omsg" role="status"></p></form></details>
 </section>
@@ -74,26 +77,27 @@ body:is([data-v=market],[data-v=share]) main{display:grid;grid-template-columns:
 .split{display:flex;height:18px;gap:2px;margin:10px 0 6px}.split i{border-radius:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two>:last-child{text-align:right}.big{font-size:24px;font-weight:500;line-height:1.2}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th{font-weight:400;color:var(--dim);font-size:13px}td,th{padding:5px 2px;text-align:right}td:nth-child(3),th:nth-child(3),td:nth-child(4),th:nth-child(4){text-align:left;padding-left:10px}
 .ev{list-style:none;margin:8px 0 0;padding:0}.ev li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);line-height:1.35;font-size:15px}.ev .dim{display:block;font-size:13px}
-#lf{display:grid;gap:10px;margin-top:10px}fieldset{border:0;padding:0;margin:0;display:flex;gap:6px}fieldset label{flex:1;position:relative;text-align:center;border:1px solid var(--line);border-radius:10px;padding:9px 2px}fieldset input{position:absolute;inset:0;opacity:0}fieldset label:has(:checked){background:var(--ink);color:var(--card)}fieldset label:has(:focus-visible){outline:3px solid var(--hot)}
-@media(min-width:700px){#lf{grid-template-columns:2fr 1fr 2fr}#lf .go{grid-column:1/-1}}
+.snav{display:flex;gap:6px;margin-top:10px}.snav span{flex:1}.snav [data-step]{min-width:48px;font-size:22px}@media(min-width:900px){.snav [data-v]{display:none}}.lrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.acts button{font-weight:600;padding:0;border-color:currentColor;min-height:50px}#fsvg{display:block;width:100%;height:190px;margin-top:8px;touch-action:pan-y}#from{color-scheme:inherit}
+#lf{display:grid;gap:10px;margin-top:10px}
 </style>
 <section id="share">
-<div class="card"><div class="row"><div><h2 id="sname"></h2><div id="price"></div><div id="chg" class="sig" style="font-size:17px"></div></div><div id="verdict"></div></div>
-<div id="plan" data-s="plan"></div><div id="held" data-s="held"></div>
-<div data-s="chart"><div class="row" style="margin-top:14px"><div class="tf" id="tf" role="group" aria-label="Candle length"><button data-tf="1">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button></div><select id="ctype" aria-label="Chart type"><option value="ha">Heikin Ashi</option><option value="c">Candles</option><option value="l">Line</option></select></div>
+<div class="snav"><button class="sub" data-v="market">‹ Market</button><span></span><button class="sub" data-step="-1" aria-label="Previous share">‹</button><button class="sub" data-step="1" aria-label="Next share">›</button></div>
+<div class="card" style="margin-top:8px"><div class="row"><div><h2 id="sname"></h2><div id="price"></div><div id="chg" class="sig" style="font-size:17px"></div></div><div id="verdict"></div></div>
+<div id="plan" data-s="plan"></div><div id="held" data-s="held"></div></div>
+<div class="card" data-s="lf"><h3 id="logb">Log this share</h3><form id="lf"><div class="lrow"><input id="qty" inputmode="numeric" placeholder="Shares" aria-label="Number of shares, optional"><input id="note" placeholder="Note" aria-label="Note, optional" maxlength="200"></div><div class="acts"><button class="sub up" value="Bought">▲ Bought</button><button class="sub down" value="Sold">▼ Sold</button><button class="sub" value="Watching">Watch</button></div></form><p class="dim" style="margin-top:8px">Shares and note are optional. This only saves a note; no order is placed.</p></div>
+<div class="card" data-s="chart"><div class="row" ><div class="tf" id="tf" role="group" aria-label="Candle length"><button data-tf="1">1m</button><button data-tf="3">3m</button><button data-tf="5">5m</button><button data-tf="15">15m</button></div><select id="ctype" aria-label="Chart type"><option value="ha">Heikin Ashi</option><option value="c">Candles</option><option value="l">Line</option></select></div>
 <div class="chips" id="chips" role="group" aria-label="Indicators on the chart"><button data-on="bb" style="--c:var(--bb)">BB 20 2</button><button data-on="st" style="--c:var(--cd)">SuperTrend 10 3</button><button data-on="rsi" style="--c:var(--rsi)">RSI 14</button><button data-on="vw" style="--c:var(--ink)">Average price</button><button data-on="zn" style="--c:var(--up)">Buy and sell zones</button></div>
 <p id="read" class="dim" style="margin-top:10px"></p><svg id="chart" tabindex="0" role="img" aria-label="Price candles. Left and right arrow keys read each candle."></svg><svg id="rsi" role="img" aria-label="RSI 14, with lines at 70, 50 and 30"></svg>
 <div class="zoom"><button data-z="in" aria-label="Zoom in">Zoom +</button><button data-z="out" aria-label="Zoom out">Zoom −</button><button data-z="all">All day</button><button data-z="now">Latest</button></div>
 <p class="dim" style="margin-top:8px">Drag to move back in time, tap a candle to read it. Indicators use real traded prices, even on Heikin Ashi candles.</p>
 </div>
-<div data-s="flow"><h3 style="margin-top:16px">Who was stronger, every 15 minutes</h3><svg id="flow" role="img" aria-label="Net buying or selling in 15-minute blocks"></svg><p class="key"><span><i style="--c:var(--up)"></i>More bought</span><span><i style="--c:var(--down)"></i>More sold</span></p></div></div>
+<div class="card" data-s="since"><h3>How it did from a date</h3><div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="date" id="from" aria-label="From this date"><button class="sub" id="fday" style="flex:none">See that day</button></div><div class="tf" id="fq" style="margin-top:8px"><button data-back="7">1 wk</button><button data-back="30">1 mo</button><button data-back="91">3 mo</button><button data-back="365">1 yr</button></div><div id="fout" aria-live="polite"></div><svg id="fsvg" role="img" aria-label="Daily closing price from the chosen date"></svg></div>
 <div class="card" data-s="ind"><h3 id="why"></h3><div id="ind"></div></div>
 <div class="card" data-s="rec"><h3>How often this rule was right</h3><div id="rec"></div></div>
 <div class="card" data-s="bs"><h3>Buyers and sellers so far today</h3><div id="bs"></div></div>
-<div class="card" data-s="lf"><h3>Log this share</h3><p class="dim">Saves a note of the price and the buyers and sellers right now. No order is placed.</p>
-<form id="lf"><fieldset aria-label="What you did"><label><input type="radio" name="act" id="a1" value="Watching" checked>Watching</label><label><input type="radio" name="act" id="a2" value="Bought">Bought</label><label><input type="radio" name="act" id="a3" value="Sold">Sold</label></fieldset><input id="qty" inputmode="numeric" placeholder="Shares (optional)" aria-label="Number of shares"><input id="note" placeholder="Note (optional)" aria-label="Note" maxlength="200"><button class="go" id="logb"></button></form></div>
+<div class="card" data-s="flow"><h3 >Who was stronger, every 15 minutes</h3><svg id="flow" role="img" aria-label="Net buying or selling in 15-minute blocks"></svg><p class="key"><span><i style="--c:var(--up)"></i>More bought</span><span><i style="--c:var(--down)"></i>More sold</span></p></div>
 <div class="card" data-s="ev"><div class="row"><h3>Rises and falls today</h3><button class="sub" data-exp="one">Export</button></div><ul class="ev" id="ev"></ul><button class="sub" data-more hidden>Show all</button></div>
-<button class="sub" data-v="setup" style="width:100%;margin-top:12px">Choose what to show</button>
+<div class="row" style="margin-top:12px"><button class="sub" data-v="setup" style="flex:1">Choose what to show</button><button class="sub down" id="unf" style="flex:1">Remove from list</button></div>
 </section>
 
 <style>
@@ -179,7 +183,7 @@ function day(d){if(isLive(d))return LD[d]?.shares||[];return cache[d]??=C.map(([
 let S={t:205,d:1,v:'market',id:'malnad-coffee',f:null,tf:1,ty:'ha',on:{bb:1,st:1,rsi:1,vw:0,zn:1},hide:[],n:50,off:0},own=[],logs=[],playing=0,all={},hover=null;
 try{Object.assign(S,JSON.parse(localStorage.sdt||'{}'),{f:null,off:0});S.on.zn??=1;if(!Array.isArray(S.hide))S.hide=[]}catch{}
 const shares=(d=S.d)=>[...day(d),...own],get=(id,d)=>shares(d).find(x=>x.id===id),at=o=>Math.min(S.t,o.p.length-1),cg=(o,t)=>(o.p[t]/o.prev-1)*100;
-const keep=()=>{try{localStorage.sdt=JSON.stringify({t:S.t,d:S.d,v:S.v,id:S.id,tf:S.tf,ty:S.ty,on:S.on,n:S.n,hide:S.hide})}catch{}};
+const keep=()=>{try{localStorage.sdt=JSON.stringify({t:S.t,d:S.d,v:S.v,id:S.id,tf:S.tf,ty:S.ty,on:S.on,n:S.n,hide:S.hide,from:S.from})}catch{}};
 const spark=(o,a,z,w,h,c)=>{const q=o.p.slice(a,z+1),lo=Math.min(...q),hi=Math.max(...q),R=hi-lo||1,st=Math.max(1,q.length/60|0);return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="var(--${c})" stroke-width="2" vector-effect="non-scaling-stroke" d="${q.map((y,i)=>i%st&&i<q.length-1?'':(i?'L':'M')+(i/(q.length-1||1)*w).toFixed(1)+' '+(h-3-(y-lo)/R*(h-6)).toFixed(1)).join('')}"/></svg>`};
 
 function market(resort){
@@ -189,7 +193,7 @@ function market(resort){
   const box=$('list');
   if(resort||box.children.length!==L.length){const m=$('sort').value,key=o=>m==='name'?0:m==='buy'?-o.ind[at(o)].bp:cg(o,at(o))*(m==='fall'?1:-1);
     const M=[...L].sort((a,b)=>key(a)-key(b)||a.name.localeCompare(b.name));
-    if(M.map(o=>o.id).join()!==[...box.children].map(e=>e.dataset.id).join())box.innerHTML=M.map(o=>`<button data-id="${esc(o.id)}"><span><strong>${esc(o.name)}</strong><span class="sig"></span></span><span class="sp"></span><span class="r"></span></button>`).join('')}
+    if(M.map(o=>o.id).join()!==[...box.children].map(e=>e.dataset.id).join())box.innerHTML=M.map(o=>`<button data-id="${esc(o.id)}"><span><strong>${esc(o.name)}</strong><span class="sig"></span></span><span class="sp"></span><span class="r"></span><span class="rm">✕ Remove</span></button>`).join('')}
   let shown=0;for(const e of box.children){const o=get(e.dataset.id),t=at(o),s=o.sig[t],c=cg(o,t);
     e.hidden=!(o.name.toLowerCase().includes(q)&&(S.f==null||S.f===s));shown+=!e.hidden;e.classList.toggle('on',o.id===S.id);
     const g=e.querySelector('.sig');g.className='sig '+W[s];g.textContent=A[s];e.querySelector('.sp').innerHTML=spark(o,0,t,72,32,dir(c));e.querySelector('.r').innerHTML=`${rs(o.p[t])}<br><span class="${dir(c)}">${pc(c)}</span>`}
@@ -216,7 +220,15 @@ function earlier(o){
   if(!past[o.id]){past[o.id]={days:null};fetch('/api/past/'+encodeURIComponent(o.symbol)).then(async r=>{if(!r.ok)throw 0;past[o.id].days=(await r.json()).map(x=>({date:x.date,o:build(x.share)}))}).catch(()=>{past[o.id].days=[];setTimeout(()=>delete past[o.id],6e4)}).finally(()=>{if(S.id===o.id||S.v==='log')draw(false)})}
   return past[o.id].days}
 // The latest purchase of this share, shown on its own screen.
-function heldCard(o){const l=logs.filter(l=>l.sid===o.id&&l.act==='Bought'&&!!l.own===o.id.startsWith('own-')&&(l.own||(isLive(S.d)?isLive(l.d):l.d===S.d))).sort((a,b)=>b.at-a.at).find(l=>{const x=since(l);return x&&!x.wait}),b=$('held');if(!l){b.innerHTML='';return}
+const heldLog=o=>logs.filter(l=>l.sid===o.id&&l.act!=='Watching'&&!!l.own===o.id.startsWith('own-')&&(l.own||(isLive(S.d)?isLive(l.d):l.d===S.d))).sort((a,b)=>b.at-a.at).filter(l=>{const x=since(l);return x&&!x.wait}).slice(0,1).find(l=>l.act==='Bought');
+// The decision list on top of Market: what you hold, then the clearest leans.
+function nowCard(){
+  const L=shares().map(o=>{const t=at(o),p=planOf(o,t);return p&&{o,t,p,v:o.ind[t].vt.reduce((a,b)=>a+b,0)}}).filter(Boolean),z=a=>rs(Math.round(a[0]*20)/20)+' to '+rs(Math.round(a[1]*20)/20);
+  const row=(o,sub,c,w)=>`<button class="dr" data-id="${esc(o.id)}"><b>${esc(o.name)}</b><span class="sig ${W[c]}">${A[c][0]} ${w}</span><span class="dim" style="grid-column:1/-1">${sub}</span></button>`,part=(t,r)=>r.length?`<h4>${t}</h4>${r.join('')}`:'';
+  const held=shares().flatMap(o=>{const l=heldLog(o);if(!l)return[];const x=since(l),g=guessOf(x.o,x.z,x.path),n=g?nudge(l,g):{s:0,word:'Hold and watch'};return[row(o,`Bought at ${rs(l.p)}, now ${rs(x.now)} (${pc(x.m)})`,n.s,n.word)]});
+  const buy=L.filter(x=>x.p.s>0).sort((a,b)=>b.v-a.v).slice(0,3).map(x=>row(x.o,'Buy zone '+z(x.p.buy),1,'Leans buy')),sell=L.filter(x=>x.p.s<0).sort((a,b)=>a.v-b.v).slice(0,3).map(x=>row(x.o,'Sell zone '+z(x.p.sell),-1,'Leans sell'));
+  $('now').innerHTML=`<h3>${isLive(S.d)&&S.t>=endT()?S.t>=N?'For the next trading day':'Decide now':'At this time'}</h3>`+(part('Shares you hold',held)+part('Clearest to buy',buy)+part('Clearest to sell',sell)||'<p class="dim">No share has a clear direction right now.</p>')+'<p class="dim" style="font-size:13px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px">Worked out by rule and can be wrong. Not advice. Open a share to see how often the rule was right.</p>'}
+function heldCard(o){const l=heldLog(o),b=$('held');if(!l){b.innerHTML='';return}
   const x=since(l);b.innerHTML=`<p style="margin:0 0 6px">You bought at ${rs(l.p)}, ${tm(l.t)}${isLive(l.d)?', '+dayName(l.d):''}. Now <b class="${dir(x.m)}" style="font-weight:600">${pc(x.m)}</b></p>`+guessCard(l,x)}
 function planCard(o,t){
   const p=planOf(o,t),b=$('plan'),r2=v=>rs(Math.round(v*20)/20);b.hidden=$('rec').parentElement.hidden=!p;if(!p)return;
@@ -274,7 +286,7 @@ function share(){
     if(o.bids?.length&&t>=endT()&&t<N)h+=`<table><thead><tr><th>Buy quantity</th><th>Buy price</th><th>Sell price</th><th>Sell quantity</th></tr></thead><tbody>${o.bids.map((b,i)=>{const a=o.asks?.[i];return`<tr><td>${num(+b.quantity)}</td><td class="up">${(+b.price).toFixed(2)}</td><td class="down">${a?(+a.price).toFixed(2):''}</td><td>${a?num(+a.quantity):''}</td></tr>`}).join('')}</tbody></table>`;
     else if(!info.token)h+='<p class="dim" style="margin-top:8px">Add a free Upstox token in Settings to also see the orders waiting to buy and sell.</p>'}
   if(o.nb){if(t>=N)h+='<p class="dim" style="margin-top:12px">The exchange has closed, so no orders are waiting.</p>';else{const r=rng(o.k*999+t*31+S.d),tk=o.p[t]>1000?.5:.05,z=(B+Q)/(t+1)/3;h+=`<h3 style="margin-top:18px">Orders waiting now</h3><table><thead><tr><th>Buy quantity</th><th>Buy price</th><th>Sell price</th><th>Sell quantity</th></tr></thead><tbody>${[1,2,3,4,5].map(i=>`<tr><td>${num(z*(.4+r())*I.bp/50*(1+i*.2))}</td><td class="up">${(o.p[t]-tk*i).toFixed(2)}</td><td class="down">${(o.p[t]+tk*i).toFixed(2)}</td><td>${num(z*(.4+r())*(2-I.bp/50)*(1+i*.2))}</td></tr>`).join('')}</tbody></table>`}}
-  $('bs').innerHTML=h;$('logb').textContent=`Log at ${rs(o.p[t])}, ${tm(t)}`;evs($('ev'),o.ev.filter(e=>e.t<=t).reverse(),'one')}
+  $('bs').innerHTML=h;$('logb').textContent=`Log at ${rs(o.p[t])}, ${tm(t)}`;$('unf').hidden=!(o.symbol||o.id.startsWith('own-'));sinceDate(o);evs($('ev'),o.ev.filter(e=>e.t<=t).reverse(),'one')}
 
 const newestLive=()=>Object.keys(LD).sort().at(-1);
 // Everything from the moment it was logged up to the app's clock, over later days too.
@@ -301,9 +313,10 @@ const tested={};
 function guessRecord(o){
   const old=pastOf(o);if(old===null)return null;const key=[o.id,S.d,old.length].join();
   return tested[key]??=(()=>{let n=0,h=0;for(const x of old)for(let i=75;i+30<x.p.length;i+=15){const g=guessOf(x,i,x.p.slice(i-60,i+1));if(!g||Math.abs(g.score)<35)continue;n++;h+=sgn(x.p[i+30]-x.p[i],0)===Math.sign(g.score)}return{n,h}})()}
+const NUDGE={Bought:{1:'Hold, or buy more',0:'Hold and watch','-1':'Think about selling'},Sold:{1:'Think about buying back',0:'Stay out and watch','-1':'Selling looks right so far'},Watching:{1:'Think about buying',0:'Keep watching','-1':'Leave it for now'}},nudge=(l,g)=>{const s=g.score>=35?1:g.score<=-35?-1:0;return{s,word:NUDGE[l.act]?.[s]||'Keep watching'}};
 function guessCard(l,x){
   const g=guessOf(x.o,x.z,x.path);if(!g)return'<p class="dim gs0">The trend guess needs about 15 minutes of prices after you log a share.</p>';
-  const s=g.score>=35?1:g.score<=-35?-1:0,word={Bought:{1:'Hold, or buy more',0:'Hold and watch','-1':'Think about selling'},Sold:{1:'Think about buying back',0:'Stay out and watch','-1':'Selling looks right so far'},Watching:{1:'Think about buying',0:'Keep watching','-1':'Leave it for now'}}[l.act]?.[s]||'Keep watching';
+  const s=g.score>=35?1:g.score<=-35?-1:0,{word}=nudge(l,g);
   const say=v=>v>.35?'up':v<-.35?'down':'flat',R=guessRecord(x.o),q=R?.n?R.h/R.n*100:0,smp=!isLive(l.d)&&!l.own;
   return `<div class="gs" style="--c:var(--${W[s]})"><span class="dim">Trend guess</span><h4>${A[s][0]} ${word}</h4><div class="gm" role="img" aria-label="Trend score ${g.score}, from minus 100 for sell to 100 for buy"><i style="left:${50+g.score/2}%"></i></div><div class="row dim" style="font-size:13px"><span>Sell</span><span>No push</span><span>Buy</span></div>
   <p>Since you logged it the trend is <b>${say(g.A1)}</b>, the last half hour is <b>${say(g.B1)}</b>, the signal is <b>${['down','neutral','up'][g.sig+1]}</b> and ${g.bp>.2?'buyers are stronger':g.bp<-.2?'sellers are stronger':'buyers and sellers are even'}.</p>
@@ -320,14 +333,18 @@ function close(){
 
 function draw(resort=!playing){
   if(!shares().length)return;
-  document.body.dataset.v=S.v;$('clock').textContent=tm(S.t)+(S.t<165?' am':' pm');$('state').textContent=S.t>=N?'Exchange closed':isLive(S.d)&&S.t>=endT()?`Live, ${N-S.t} minutes left`:isLive(S.d)?'Looking back at this time':`Exchange open, ${N-S.t} minutes left`;$('t').value=S.t;$('t').setAttribute('aria-valuetext',tm(S.t));$('day').value=S.d;$('play').textContent=playing?'Pause':S.t>=endT()?'Replay':'Play';
+  document.body.dataset.v=S.v;$('clock').textContent=tm(S.t)+(S.t<165?' am':' pm');$('state').textContent=S.t>=N?'Exchange closed':isLive(S.d)&&S.t>=endT()?`Live, ${N-S.t} min left`:isLive(S.d)?'Looking back at this time':`Exchange open, ${N-S.t} minutes left`;$('t').value=S.t;$('t').setAttribute('aria-valuetext',tm(S.t));$('day').value=S.d;$('play').textContent=playing?'Pause':S.t>=endT()?'Replay':'Play';
   for(const k of['market','share','log','close','setup'])$(k).hidden=S.v!==k;for(const b of document.querySelectorAll('nav button'))b.dataset.v===S.v||(innerWidth>=900&&S.v==='share'&&b.dataset.v==='market')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  const wide=innerWidth>=900,two=S.v==='market'||S.v==='share';if(S.v==='market'||wide&&two)market(resort);if(S.v==='share'||wide&&two)share();if(S.v==='log')log();if(S.v==='close')close();keep()}
-const go=(v,id)=>{if(id)S.id=id;S.v=v;hover=null;S.off=0;all={};const h='#'+(v==='share'?'share-'+S.id:v);if(location.hash!==h)location.hash=h;draw();if(!(innerWidth>=900&&v==='share'))scrollTo(0,v==='market'?0:document.querySelector('main').offsetTop-8)};
+  const wide=innerWidth>=900,two=S.v==='market'||S.v==='share';if(S.v==='market'||wide&&two){market(resort);nowCard()}if(S.v==='share'||wide&&two)share();if(S.v==='log')log();if(S.v==='close')close();keep()}
+// Each screen keeps its own scroll position, so going back lands where you were.
+const pos={};let was=null;try{history.scrollRestoration='manual'}catch{}
+const place=()=>{const k=S.v==='share'?'share-'+S.id:S.v;if(k!==was){was=k;if(!(innerWidth>=900&&S.v==='share'))scrollTo(0,pos[k]||0)}};
+addEventListener('scroll',()=>{if(was)pos[was]=scrollY},{passive:true});
+const go=(v,id)=>{if(id)S.id=id;S.v=v;hover=fhov=null;S.off=0;all={};const h='#'+(v==='share'?'share-'+S.id:v);if(v==='share')pos['share-'+S.id]=0;if(location.hash!==h)location.hash=h;draw();place()};
 const route=()=>{const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('share-')&&get(h.slice(6))){S.id=h.slice(6);S.v='share'}else if(['market','log','close','setup'].includes(h))S.v=h;draw()};
 
-const SEC=[['Market',[['seg','Up, neutral and down counts'],['find','Search and sort'],['pick','Add or remove NSE shares'],['own','Use your own prices']]],
-  ['Share',[['plan','Buy and sell zones'],['held','Trend guess since you bought'],['chart','Price chart and RSI'],['flow','Who was stronger'],['ind','Indicators'],['rec','How often the rule was right'],['bs','Buyers and sellers'],['lf','Log this share'],['ev','Rises and falls today']]],
+const SEC=[['Market',[['now','Decide now'],['seg','Up, neutral and down counts'],['find','Search, add and sort'],['own','Use your own prices']]],
+  ['Share',[['plan','Buy and sell zones'],['held','Trend guess since you bought'],['lf','Log this share'],['chart','Price chart and RSI'],['since','How it did from a date'],['ind','Indicators'],['rec','How often the rule was right'],['bs','Buyers and sellers'],['flow','Who was stronger'],['ev','Rises and falls today']]],
   ['My log',[['lgraph','Small graph'],['lstat','Figures since you logged it'],['lguess','Trend guess']]],['Report',[['bars',"Move from yesterday's close"],['moved','Everything that moved']]]];
 const INNER={lgraph:'.ent>svg',lstat:'.ent>.stats',lguess:'.ent>.gs,.ent>.gs0'},hideCss=document.head.appendChild(document.createElement('style'));
 hideCss.textContent=SEC.flatMap(x=>x[1]).map(([k])=>(INNER[k]||`[data-s=${k}]`).split(',').map(q=>`body[data-hide~=${k}] ${q}`).join()+'{display:none!important}').join('');
@@ -349,7 +366,7 @@ const save=async(name,rows)=>{const cell=v=>{v=String(v??'');if(/^[=+@\t]/.test(
   let d=null;try{d=window.claude?.use&&await wait(claude.use('downloads'),3000)}catch{}
   try{if(d){await d.save({filename:name,data:text});return}await navigator.clipboard.writeText(text);toast('Copied as CSV. Paste it into a sheet.')}catch{toast('The file was not saved.')}};
 
-$('lf').onsubmit=e=>{e.preventDefault();const o=get(S.id),t=at(o),q=parseInt($('qty').value.replace(/\D/g,''))||0;put({id:uid(),sid:o.id,name:o.name,own:o.id.startsWith('own-'),d:S.d,t,p:o.p[t],bp:o.ind[t].bp,sig:o.sig[t],act:document.querySelector('[name=act]:checked').value,q,note:$('note').value.trim(),at:Date.now()});$('lf').reset();toast(`${o.name} logged at ${rs(o.p[t])}`)};
+$('lf').onsubmit=e=>{e.preventDefault();const act=e.submitter?.value||'Watching';const o=get(S.id),t=at(o),q=parseInt($('qty').value.replace(/\D/g,''))||0;put({id:uid(),sid:o.id,name:o.name,own:o.id.startsWith('own-'),d:S.d,t,p:o.p[t],bp:o.ind[t].bp,sig:o.sig[t],act,q,note:$('note').value.trim(),at:Date.now()});$('lf').reset();document.activeElement?.blur();const id=logs.at(-1)?.id;toast(`${act==='Watching'?'Watching':act} ${o.name} at ${rs(o.p[t])}`,()=>{const l=logs.find(x=>x.id===id);if(l)del(l)})};
 $('own').onsubmit=async e=>{e.preventDefault();const bad=m=>$('omsg').textContent=m,name=$('oname').value.trim(),R=[];if(!name)return bad('Add the share name.');
   for(const [i,l] of $('ocsv').value.trim().split(/\n/).entries()){const c=l.split(/[,\t;]/).map(x=>x.trim()),m=/^(\d{1,2}):(\d\d)/.exec(c[0]||'');if(!m){if(i===0&&/[a-z]/i.test(l))continue;return bad(`Line ${i+1} has no time like 09:15.`)}
     let hr=+m[1];if(hr<8)hr+=12;const t=hr*60+ +m[2]-555,p=+c[1],b=+(c[2]||0),s=+(c[3]||0);if(!(p>0)||!(b>=0)||!(s>=0))return bad(`Line ${i+1} needs a price and quantities as plain numbers.`);if(t<0||t>N)return bad(`Line ${i+1} is outside 9:15 to 3:30.`);R.push([t,p,b,s])}
@@ -358,7 +375,7 @@ $('own').onsubmit=async e=>{e.preventDefault();const bad=m=>$('omsg').textConten
   const id='own-'+uid(),rec={name,prev:+$('oprev').value.replace(/,/g,'')||R[0][1],p,b,s};own=[...own,build({id,...rec,p:[...p],b:[...b],s:[...s]})];$('own').reset();bad('');S.t=end;go('share',id);
   const st=await store;if(st)try{await st.db.doc(st.base+'/lists/own/'+id).set(rec)}catch{toast('Added for this visit, but it could not be saved.')}};
 
-addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.v)go(d.v);else if(d.tf){S.tf=+d.tf;hover=null;S.off=0;share();keep()}else if(d.on){S.on={...S.on,[d.on]:S.on[d.on]?0:1};share();keep()}else if(d.z){hover=null;const n=S.n,M=view?.len||50;if(d.z==='in')S.n=Math.max(15,Math.round(n/1.5));if(d.z==='out')S.n=Math.min(N/S.tf,Math.max(15,Math.round(n*1.5)));if(d.z==='all'){S.n=Math.max(15,M);S.off=0}if(d.z==='now')S.off=0;share();keep()}else if(d.id)go('share',d.id);else if(d.f!=null){S.f=S.f===+d.f?null:+d.f;draw(true)}else if(d.more!=null){all[d.more]=!all[d.more];draw(false)}else if(d.del)del(logs.find(l=>l.id===d.del));
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.v)go(d.v);else if(d.step){const L=[...$('list').children].map(x=>x.dataset.id),i=L.indexOf(S.id);if(L.length)go('share',L[(i+ +d.step+L.length)%L.length])}else if(d.id&&b.parentElement.id==='list'&&document.body.classList.contains('edit'))unfollow(d.id);else if(d.back){S.from=ymd(-d.back);keep();draw(false)}else if(d.tf){S.tf=+d.tf;hover=null;S.off=0;share();keep()}else if(d.on){S.on={...S.on,[d.on]:S.on[d.on]?0:1};share();keep()}else if(d.z){hover=null;const n=S.n,M=view?.len||50;if(d.z==='in')S.n=Math.max(15,Math.round(n/1.5));if(d.z==='out')S.n=Math.min(N/S.tf,Math.max(15,Math.round(n*1.5)));if(d.z==='all'){S.n=Math.max(15,M);S.off=0}if(d.z==='now')S.off=0;share();keep()}else if(d.id)go('share',d.id);else if(d.f!=null){S.f=S.f===+d.f?null:+d.f;draw(true)}else if(d.more!=null){all[d.more]=!all[d.more];draw(false)}else if(d.del)del(logs.find(l=>l.id===d.del));
   else if(d.exp==='log')save('my-share-log.csv',[['Share','Action','Shares','Time','Price','Buyers %','Note','Latest price','Change %'],...logs.map(l=>{const x=since(l);return[l.name,l.act,l.q||'',tm(l.t),l.p,l.bp.toFixed(1),l.note,x?.now??'',x?.m!=null?x.m.toFixed(2):'']})]);
   else if(d.exp){const o=get(S.id),L=d.exp==='all'?allEv():o.ev.filter(x=>x.t<=S.t).map(x=>({...x,n:o.name}));save('rises-and-falls.csv',[['Time','Share','What happened','Price','Buyers %'],...L.map(x=>[tm(x.t),x.n,x.txt,x.p,x.bp.toFixed(1)])])}});
 const stop=()=>{clearInterval(playing);playing=0};
@@ -373,21 +390,42 @@ for(const el of[ch,$('rsi')]){
   el.onpointerup=e=>{if(dg&&!dg.go)pick(e);dg=null};el.onpointercancel=()=>dg=null;el.onpointerleave=e=>{if(e.pointerType==='mouse'&&!dg){hover=null;share()}}}
 ch.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();hover=Math.max(0,Math.min(view.len-1,(hover??view.end-1)+k));if(hover<view.a0)S.off+=view.a0-hover;if(hover>=view.end)S.off-=hover-view.end+1;share()}};
 let lw=0;const ro=new ResizeObserver(()=>{if(innerWidth!==lw){lw=innerWidth;draw(false)}});ro.observe(document.body);
-addEventListener('hashchange',route);
-const F=['q','sort','speed','qty','note','oname','oprev','ocsv'],hot=window.claude?.hot;hot?.snapshot?.(()=>({S,f:F.map(i=>$(i).value),act:document.querySelector('[name=act]:checked').id,own}));
-const boot=x=>{if(x?.S){Object.assign(S,x.S);x.f?.forEach((v,i)=>$(F[i]).value=v);if(x.act)$(x.act).checked=true;if(x.own&&!own.length)own=x.own}route()};
+addEventListener('hashchange',()=>{route();place()});
+const F=['q','sort','speed','qty','note','oname','oprev','ocsv'],hot=window.claude?.hot;hot?.snapshot?.(()=>({S,f:F.map(i=>$(i).value),own}));
+const boot=x=>{if(x?.S){Object.assign(S,x.S);x.f?.forEach((v,i)=>$(F[i]).value=v);if(x.own&&!own.length)own=x.own}route()};
+const ymd=n=>{const x=new Date();x.setDate(x.getDate()+ +n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const long=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+for(const e of[$('pick'),$('from')]){e.max=ymd(0);e.min=ymd(-3650);e.onclick=()=>{try{e.showPicker()}catch{}}}
+$('pick').min='2022-01-01';$('pick').onchange=e=>{const v=e.target.value;if(v)pickDay(v,1)};
+$('from').onchange=e=>{if(e.target.value){S.from=e.target.value;keep();draw(false)}};$('fday').onclick=()=>pickDay(S.from);
+const daily={};let fhov=null,fview=null;
+// Daily prices from the chosen date to the newest one.
+function sinceDate(o){
+  if(!/^\d{4}-\d\d-\d\d$/.test(S.from||''))S.from=ymd(-30);const out=$('fout'),svg=$('fsvg'),say=m=>{out.innerHTML=`<p class="dim" style="margin-top:10px">${esc(m)}</p>`;svg.style.display='none'};
+  if($('from').value!==S.from)$('from').value=S.from;for(const b of $('fq').children)b.setAttribute('aria-pressed',S.from===ymd(-b.dataset.back));$('fday').disabled=S.from<'2022-01-01';
+  if(!isLive(S.d)||!o.symbol)return say('This works for real NSE shares.');
+  const k=o.id+S.from;if(!daily[k]){daily[k]={};fetch('/api/since/'+encodeURIComponent(o.symbol)+'?from='+S.from).then(async r=>{if(!r.ok)throw Error(await r.text());daily[k].L=await r.json()}).catch(e=>{daily[k].bad=e.message;setTimeout(()=>delete daily[k],3e4)}).finally(()=>{if(S.id===o.id)draw(false)})}
+  const D=daily[k];if(D.bad)return say(D.bad);if(!D.L)return say('Loading…');
+  let L=D.L;const n=LD[newest]?.shares.find(x=>x.id===o.id);if(n&&newest>=S.from){const e=n.p.length-1;L=[...L.filter(x=>x.date!==newest),{date:newest,h:n.hi[e],l:n.lo[e],c:n.p[e]}].sort((a,b)=>a.date<b.date?-1:1)}
+  if(L.length<2)return say('Not enough trading days since then. Pick an earlier date.');
+  const a=L[0],z=L.at(-1),m=(z.c/a.c-1)*100,hi=L.slice(1).reduce((x,y)=>y.h>x.h?y:x),lo=L.slice(1).reduce((x,y)=>y.l<x.l?y:x),up=L.slice(1).filter((x,i)=>x.c>L[i].c).length,dn=L.slice(1).filter((x,i)=>x.c<L[i].c).length,f=(x,y)=>`<div><span>${x}</span>${y}</div>`;
+  const i=fhov==null?L.length-1:Math.min(fhov,L.length-1);
+  out.innerHTML=`<p style="margin:12px 0 8px"><b class="${dir(m)}" style="font-size:24px;font-weight:500">${pc(m)}</b> from ${rs(a.c)} on ${long(a.date)} to ${rs(z.c)}</p><div class="stats">${f('Highest',rs(hi.h)+', '+long(hi.date))}${f('Lowest',rs(lo.l)+', '+long(lo.date))}${f('Days up / down',up+' / '+dn)}${f('Fall from the highest',pc((z.c/hi.h-1)*100))}</div><p class="dim" style="margin-top:8px">${long(L[i].date)}: closed at ${rs(L[i].c)}, ${pc((L[i].c/a.c-1)*100)}</p>`;
+  svg.style.display='';const w=svg.clientWidth,H=190;if(!w)return;const v=L.map(x=>x.c),mn=Math.min(...v),mx=Math.max(...v),pd=(mx-mn||1)*.08,X=j=>4+j/(L.length-1)*(w-78),Y=y=>10+(mx+pd-y)/(mx-mn+2*pd)*(H-36),c=dir(m)==='down'?'cd':'cu',line=v.map((y,j)=>(j?'L':'M')+X(j).toFixed(1)+' '+Y(y).toFixed(1)).join(''),tags=[mx,mn].filter(y=>Math.abs(Y(y)-Y(z.c))>18);
+  fview={w,n:L.length};svg.innerHTML=`<path d="M4 ${Y(a.c)}H${w-74}" stroke="var(--flat)" stroke-dasharray="4 4"/><path d="${line}L${X(L.length-1)} ${Y(a.c)}L4 ${Y(a.c)}Z" fill="var(--${c})" opacity=".12"/><path d="${line}" fill="none" stroke="var(--${c})" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(i)}" cy="${Y(v[i])}" r="5" fill="var(--${c})" stroke="var(--card)" stroke-width="2"/><g font-size="13" fill="var(--dim)">${tags.map(y=>`<text x="${w-68}" y="${Y(y)+4}">${f2(y)}</text>`).join('')}<text x="4" y="${H-4}">${long(a.date)}</text><text x="${w-74}" y="${H-4}" text-anchor="end">${long(z.date)}</text></g><rect x="${w-72}" y="${Y(z.c)-10}" width="72" height="20" rx="3" fill="var(--${c})"/><text x="${w-66}" y="${Y(z.c)+4.500}" font-size="13" font-weight="500" fill="var(--card)">${f2(z.c)}</text>`}
+{const e=$('fsvg'),h=x=>{if(!fview)return;const r=e.getBoundingClientRect();fhov=Math.max(0,Math.min(fview.n-1,Math.round((x.clientX-r.left-4)/(fview.w-78)*(fview.n-1))));const o=get(S.id);if(o)sinceDate(o)};e.onpointerdown=e.onpointermove=h;e.onpointerleave=()=>{fhov=null;const o=get(S.id);if(o)sinceDate(o)}}
 const askDay=async d=>{const r=await fetch('/api/day'+(d?'?date='+d:''));if(!r.ok)throw Error(await r.text());return r.json()};
 const take=x=>{if(!x.day.date||!x.day.shares?.length)return null;const was=LD[x.day.date];if(was&&was.updated===x.day.updated&&was.shares.length===x.day.shares.length){was.closed=x.closed;return x.day.date}LD[x.day.date]={closed:x.closed,updated:x.day.updated,shares:x.day.shares.map(o=>build(o))};return x.day.date};
-const label=()=>{const L=isLive(S.d),x=LD[S.d];$('src').textContent=L?`Real NSE prices from Upstox, ${dayName(S.d)}. Updated ${new Date(x.updated).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit'})}.`:'Sample companies and prices, not real market data.';
+const label=()=>{const L=isLive(S.d),x=LD[S.d];$('src').textContent=L?`NSE prices from Upstox, updated ${new Date(x.updated).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit'})}`:'Sample companies and prices, not real market data.';
   $('prob').hidden=!info.problem;$('prob').firstChild.textContent=info.problem?info.problem+(L?' Showing the last prices received.':' Showing sample prices for now.'):''};
 const options=()=>{const v=[...info.days.map(d=>[d,dayName(d)]),...SD.map((n,i)=>[i+1,n])],k=v.join();if(options.k===k)return;options.k=k;$('day').replaceChildren(...v.map(([a,b])=>new Option(b,a)))};
 let picked=0;
-async function pickDay(v){stop();picked=1;const d=/^\d$/.test(v)?+v:v;if(isLive(d)&&!LD[d])try{take(await askDay(d))}catch{toast('That day could not be opened.');$('day').value=S.d;return}
+async function pickDay(v,from){stop();picked=1;if(from)S.from=v;const d=/^\d$/.test(v)?+v:v;if(isLive(d)&&!LD[d]){toast('Opening '+dayName(d)+'…');try{if(!take(await askDay(d)))throw Error('No prices for that day.');$('toast').hidden=true}catch(e){toast(e.message||'That day could not be opened.');$('day').value=S.d;return}}
+  if(isLive(d)&&!info.days.includes(d)){info.days=[...info.days,d].sort().reverse();options()}
   S.d=d;hover=null;S.off=0;S.t=isLive(d)?endT():205;label();draw(true)}
 let first=1,newest=null;
 const listMine=()=>{const have=new Set((LD[newest]?.shares||[]).map(o=>o.symbol)),W=info.symbols.filter(x=>!have.has(x));$('pend').hidden=!W.length;
-  $('pend').innerHTML='<h3>Added, waiting for real prices</h3>'+W.map(x=>`<div class="row" style="border-top:1px solid var(--line);padding:6px 0;margin-top:6px"><span style="flex:1">${esc(x)}<br><span class="dim">${esc(info.failed?.[x]||info.problem||'Loading…')}</span></span><button class="sub" data-rm="${esc(x)}">Remove</button></div>`).join('');
-  $('mine').innerHTML=info.symbols.map(x=>`<div class="row" style="border-top:1px solid var(--line);padding:6px 0"><span>${esc(x)}</span><button class="sub" data-rm="${esc(x)}">Remove</button></div>`).join('')};
+  $('pend').innerHTML='<h3>Added, waiting for real prices</h3>'+W.map(x=>`<div class="row" style="border-top:1px solid var(--line);padding:6px 0;margin-top:6px"><span style="flex:1">${esc(x)}<br><span class="dim">${esc(info.failed?.[x]||info.problem||'Loading…')}</span></span><button class="sub" data-rm="${esc(x)}">Remove</button></div>`).join('');};
 const oldDays=async()=>{for(const d of new Set(logs.map(l=>l.d)))if(isLive(d)&&!LD[d]&&info.days.includes(d))try{take(await askDay(d))}catch{}if(S.v==='log')draw(false)};
 let pt,polling=0;const soon=()=>{clearTimeout(pt);pt=setTimeout(poll,600)};
 async function poll(){if(polling)return;polling=1;let wait=3000;try{const x=await askDay();info=x;options();const follow=isLive(S.d)&&S.d===newest&&!playing&&S.t>=endT(),d=take(x);
@@ -410,8 +448,15 @@ const tstate=()=>{const h=Phone.hasToken();$('tstate').textContent=h?'A token is
 $('tform').onsubmit=e=>{e.preventDefault();const v=$('ttoken').value.trim();$('tmsg').textContent=v&&phoneToken(v)?'Saved. Prices will refresh shortly.':'That does not look like a token. Copy it again from Upstox.';$('ttoken').value='';tstate()};
 $('tdel').onclick=()=>{phoneToken('');$('tmsg').textContent='Token removed.';tstate()};
 const ft={},seek=(from,to,main)=>{clearTimeout(ft[from]);ft[from]=setTimeout(async()=>{const q=$(from).value.trim(),B=$(to);if(q.length<2){B.innerHTML='';if(main)B.hidden=true;return}if(main)B.hidden=false;
-  try{const r=await fetch('/api/search?q='+encodeURIComponent(q));if(!r.ok){B.innerHTML=`<p class="dim">${esc(await r.text())}</p>`;return}if($(from).value.trim()!==q)return;const L=(await r.json()).filter(x=>!info.symbols.includes(x.symbol));if(main&&!L.length){B.hidden=true;return}B.innerHTML=(main?'<h3>Add from NSE</h3>':'')+L.map(x=>`<div class="row" style="padding:6px 0"><span>${esc(x.symbol)}<br><span class="dim">${esc(x.name)}</span></span><button class="sub" data-add="${esc(x.symbol)}">Add</button></div>`).join('')||'<p class="dim">No other NSE share matches this.</p>'}catch{B.innerHTML='<p class="dim">Search is not available right now.</p>'}},250)};
-$('find').oninput=()=>seek('find','found');$('q').addEventListener('input',()=>seek('q','more',1));
-$('market').addEventListener('click',async e=>{const b=e.target.closest('[data-add],[data-rm]');if(!b)return;b.disabled=true;const a=b.dataset.add,x=a||b.dataset.rm,r=await fetch('/api/shares/'+encodeURIComponent(x),{method:a?'PUT':'DELETE'}).catch(()=>null);const say=r?.ok?(a?x+' added. Its prices will appear shortly.':x+' removed.'):(r?await r.text():'That could not be changed.');$('fmsg').textContent=say;toast(say);b.disabled=false;if(r?.ok){info.symbols=a?[...info.symbols,x]:info.symbols.filter(y=>y!==x);if(LD[newest]&&!a)LD[newest].shares=LD[newest].shares.filter(o=>o.symbol!==x);if(a)b.closest('.row').remove();if(a&&$('q').value){$('q').value='';$('more').hidden=true}listMine();draw(true);soon()}});
+  try{const r=await fetch('/api/search?q='+encodeURIComponent(q));if(!r.ok){B.innerHTML=`<p class="dim">${esc(await r.text())}</p>`;return}if($(from).value.trim()!==q)return;const L=(await r.json()).filter(x=>!info.symbols.includes(x.symbol));if(main&&!L.length){B.hidden=true;return}B.innerHTML=(main?'<h3>Add to your list</h3>':'')+L.map(x=>`<div class="row" style="padding:6px 0"><span>${esc(x.symbol)}<br><span class="dim">${esc(x.name)}</span></span><button class="sub" data-add="${esc(x.symbol)}">+ Add</button></div>`).join('')||'<p class="dim">No other NSE share matches this.</p>'}catch{B.innerHTML='<p class="dim">Search is not available right now.</p>'}},250)};
+$('q').addEventListener('input',()=>seek('q','more',1));
+async function follow(x,on){const r=await fetch('/api/shares/'+encodeURIComponent(x),{method:on?'PUT':'DELETE'}).catch(()=>null);if(!r?.ok){toast(r?await r.text():'That could not be changed.');return false}
+  info.symbols=on?[...info.symbols.filter(y=>y!==x),x]:info.symbols.filter(y=>y!==x);if(!on&&LD[newest])LD[newest].shares=LD[newest].shares.filter(o=>o.symbol!==x);listMine();draw(true);soon();return true}
+async function unfollow(id){const o=get(id);if(!o)return;const leave=()=>{if(S.v==='share'){go('market')}};
+  if(id.startsWith('own-')){own=own.filter(x=>x!==o);leave();draw(true);const st=await store;try{await st?.db.doc(st.base+'/lists/own/'+id).delete()}catch{}toast(o.name+' removed');return}
+  if(!o.symbol){toast('Sample shares cannot be removed.');return}
+  if(await follow(o.symbol,false)){leave();toast(o.name+' removed',()=>follow(o.symbol,true))}}
+$('unf').onclick=()=>unfollow(S.id);$('edit').onclick=()=>{const on=document.body.classList.toggle('edit');$('edit').textContent=on?'Done':'Edit';$('edit').setAttribute('aria-pressed',on)};
+$('market').addEventListener('click',async e=>{const b=e.target.closest('[data-add],[data-rm]');if(!b)return;b.disabled=true;const a=b.dataset.add;if(await follow(a||b.dataset.rm,!!a)){if(a){$('q').value='';$('more').hidden=true;$('q').blur();draw(true)}toast(a?a+' added':b.dataset.rm+' removed')}b.disabled=false});
 poll();
 }</script></body></html>

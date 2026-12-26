@@ -93,6 +93,22 @@ async function refresh() {
   if (day.date) for (const s of symbols) if (!failed[s] && list && !busyAdd(s)) failed[s] = 'No trades on the latest trading day.';
   ready = true; last = Date.now();
 }
+// Any past trading day, read once from Upstox and then kept on the phone.
+async function dayOn(date) {
+  if (date > now().date) throw Error('That day has not happened yet.');
+  const d = load('days/' + date, {date, updated: Date.now(), shares: []}), queue = symbols.filter(s => list?.has(s) && !d.shares.some(x => x.symbol === s));
+  let bad = '';
+  const got = [];
+  await Promise.all([1, 2, 3, 4].map(async () => { for (let s; (s = queue.shift());) try {
+    const i = list.get(s), key = encodeURIComponent(i[2]), {date: on, c} = latest(await candles(`${key}/minutes/1/${date}/${date}`));
+    if (!c.length || on !== date) continue;
+    const p = (await candles(`${key}/days/1/${shift(date, -1)}/${shift(date, -15)}`)).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+    got.push(make(i, p?.c ?? c[0].o, c));
+  } catch (e) { bad = e.message; } }));
+  if (got.length) { d.shares.push(...got); if (date < now().date && !bad) P.write('days/' + date, JSON.stringify(d)); }
+  if (!d.shares.length) throw Error(bad || 'The exchange was closed on that day, or there are no prices for it.');
+  return d;
+}
 async function quotes() {
   const n = now(), S = day.shares;
   lastQuote = Date.now();
@@ -124,10 +140,18 @@ const SAFE = /^[A-Za-z0-9-]{1,64}$/;
 function route(method, url, body) {
   const u = new URL(url, location.href), [, , what, a, b] = u.pathname.split('/').map(decodeURIComponent);
   if (what === 'day') {
-    const want = u.searchParams.get('date'), d = !want || want === day.date ? day : SAFE.test(want) ? load('days/' + want, null) : null, n = now();
-    if (!d) return answer(404, 'No saved prices for that day.');
-    return answer(200, {day: d, ready, problem, failed, token: P.hasToken(), days: JSON.parse(P.list('days')).sort().reverse(), symbols, closed: d.date < n.date || n.min > N});
+    const want = u.searchParams.get('date'), n = now();
+    const wrap = d => answer(200, {day: d, ready, problem, failed, token: P.hasToken(), days: JSON.parse(P.list('days')).sort().reverse(), symbols, closed: d.date < n.date || n.min > N});
+    if (!want || want === day.date) return wrap(day);
+    if (!/^\d{4}-\d\d-\d\d$/.test(want)) return answer(404, 'No prices for that day.');
+    return dayOn(want).then(wrap, e => answer(404, e.message));
   }
+  if (what === 'since') return (async () => { // daily prices from a date
+    const i = list?.get(a), from = u.searchParams.get('from') || '';
+    if (!i || !/^\d{4}-\d\d-\d\d$/.test(from)) return answer(404, 'Prices for this share are not available yet.');
+    try { return answer(200, (await candles(`${encodeURIComponent(i[2])}/days/1/${now().date}/${from}`)).filter(x => x.date >= from).sort((x, y) => x.date < y.date ? -1 : 1).map(({date, h, l, c}) => ({date, h, l, c}))); }
+    catch (e) { return answer(502, e.message); }
+  })();
   if (what === 'search') {
     const q = (u.searchParams.get('q') || '').trim().toUpperCase();
     if (!list) return answer(503, 'The NSE share list has not been downloaded yet. ' + (problem || 'Try again in a minute.'));

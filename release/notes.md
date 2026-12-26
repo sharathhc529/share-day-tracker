@@ -1,5 +1,5 @@
-- Settings screen, with a checkbox to show or hide each section
-- Sign in with Google: the first account to sign in owns the app on this phone
-- Fingerprint, face or phone PIN lock when the app opens
-- Upstox token is now encrypted with a key that stays in the phone
-- Private screen option that blocks screenshots
+- Google sign-in: fixed getting stuck after you approve the account, with a clear reason if it fails
+- Decide now: shares you hold and the clearest to buy or sell, at the top of Market
+- Pick any date to see how each share did from then, or open that day minute by minute
+- Add a share from the search box; tap Edit to remove; log with one tap
+- Smaller header, quicker moves between screens and shares

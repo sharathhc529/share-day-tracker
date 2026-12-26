@@ -35,7 +35,7 @@ import org.json.JSONObject;
  * or PIN each time the app is opened. The first Google account to sign in becomes the owner.
  */
 class Guard {
-  static final int PICK = 11, UNLOCK = 12;
+  static final int PICK = 11, UNLOCK = 12, APPROVE = 13;
   private static final String GOOGLE = "com.google";
   private static final String SCOPE = "oauth2:openid https://www.googleapis.com/auth/userinfo.email";
   private static final long AWAY = 60000; // lock again after a minute away
@@ -54,6 +54,7 @@ class Guard {
   private final SharedPreferences settings;
   private final LinearLayout cover;
   private boolean open, asking, signing;
+  private Account picked;
   private long left = -1;
 
   Guard(Activity app, Host host, Safe safe) {
@@ -160,6 +161,18 @@ class Guard {
     else signInAgain(problem);
   }
 
+  /** Shown while waiting for Google, with a way out. */
+  private void busy() {
+    if (open) say("Signing in…");
+    else show("Signing in…", "Waiting for Google.", "Start again", new Runnable() {
+      @Override
+      public void run() {
+        signing = false;
+        check(false);
+      }
+    }, null, null);
+  }
+
   private void say(String m) {
     android.widget.Toast.makeText(app, m, android.widget.Toast.LENGTH_LONG).show();
   }
@@ -202,36 +215,56 @@ class Guard {
   };
 
   boolean result(int request, int code, Intent data) {
-    if (request != PICK && request != UNLOCK) return false;
+    if (request != PICK && request != UNLOCK && request != APPROVE) return false;
     asking = false;
+    if (request == APPROVE) { // Google's own approval page has closed: now the token can be asked for
+      if (code == Activity.RESULT_OK && picked != null) token(picked, false);
+      else refuse("Google sign-in was not approved.");
+      return true;
+    }
     if (request == UNLOCK) {
       if (code == Activity.RESULT_OK) enter();
       else check(false);
       return true;
     }
     String name = code == Activity.RESULT_OK && data != null ? data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME) : null;
-    if (name != null) token(new Account(name, GOOGLE));
+    if (name != null) token(picked = new Account(name, GOOGLE), true);
     return true;
   }
 
-  private void token(final Account a) {
+  private void token(final Account a, final boolean mayAsk) {
     signing = true;
+    busy();
     final AccountManager am = AccountManager.get(app);
-    am.getAuthToken(a, SCOPE, null, app, new AccountManagerCallback<Bundle>() {
+    am.getAuthToken(a, SCOPE, null, false, new AccountManagerCallback<Bundle>() {
       @Override
       public void run(AccountManagerFuture<Bundle> f) {
         try {
-          final String t = f.getResult().getString(AccountManager.KEY_AUTHTOKEN);
-          if (t == null) throw new AuthenticatorException();
+          Bundle r = f.getResult();
+          Intent approve = (Intent) r.getParcelable(AccountManager.KEY_INTENT);
+          if (approve != null) {
+            signing = false;
+            if (!mayAsk) {
+              refuse("Google still wants approval. Try signing in once more.");
+              return;
+            }
+            asking = true;
+            approve.setFlags(approve.getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK); // so its answer comes back here
+            app.startActivityForResult(approve, APPROVE);
+            return;
+          }
+          final String t = r.getString(AccountManager.KEY_AUTHTOKEN);
+          if (t == null) throw new AuthenticatorException(String.valueOf(r.getString(AccountManager.KEY_ERROR_MESSAGE)));
           host.run(new Runnable() {
             @Override
             public void run() {
-              final String email = emailOf(t);
+              final String[] why = {""};
+              final String email = emailOf(t, why);
               am.invalidateAuthToken(GOOGLE, t); // used once, never stored
               app.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                  finish(email);
+                  finish(email, why[0]);
                 }
               });
             }
@@ -244,14 +277,16 @@ class Guard {
           refuse("Google could not be reached. Check your internet connection and try again.");
         } catch (AuthenticatorException | RuntimeException e) {
           signing = false;
-          refuse("Google does not know this app yet. Its one-time setup in Google Cloud is not finished.");
+          asking = false;
+          String why = String.valueOf(e.getMessage());
+          refuse(why.toUpperCase(java.util.Locale.ROOT).contains("UNREGISTERED") ? "Google does not know this app yet. Finish its one-time setup in Google Cloud, or wait a few hours if you just did." : "Google refused the sign-in. Reason: " + why);
         }
       }
     }, null);
   }
 
   /** Asks Google who the token belongs to. Returns null if it cannot confirm that. */
-  private static String emailOf(String token) {
+  private static String emailOf(String token, String[] why) {
     HttpURLConnection c = null;
     try {
       c = (HttpURLConnection) new URL("https://openidconnect.googleapis.com/v1/userinfo").openConnection();
@@ -259,7 +294,9 @@ class Guard {
       c.setReadTimeout(15000);
       c.setInstanceFollowRedirects(false);
       c.setRequestProperty("Authorization", "Bearer " + token);
-      if (c.getResponseCode() != 200) return null;
+      int code = c.getResponseCode();
+      why[0] = "code " + code;
+      if (code != 200) return null;
       ByteArrayOutputStream b = new ByteArrayOutputStream();
       try (InputStream in = c.getInputStream()) {
         byte[] x = new byte[4096];
@@ -267,6 +304,7 @@ class Guard {
       }
       return verified(b.toString("UTF-8"));
     } catch (IOException | RuntimeException e) {
+      why[0] = e.getClass().getSimpleName();
       return null;
     } finally {
       if (c != null) c.disconnect();
@@ -283,11 +321,11 @@ class Guard {
     }
   }
 
-  private void finish(String email) {
+  private void finish(String email, String why) {
     signing = false;
     if (app.isDestroyed()) return;
     String owner = owner();
-    if (email == null) refuse("Google did not confirm the account. Try again.");
+    if (email == null) refuse("Google did not confirm the account (" + why + "). Check your internet connection and try again.");
     else if (!owner.isEmpty() && !owner.equalsIgnoreCase(email)) refuse("This app belongs to " + hidden(owner) + ". Sign in with that account.");
     else {
       try {

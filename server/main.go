@@ -56,14 +56,21 @@ func routes(t *Tracker) http.Handler {
 	mux.HandleFunc("GET /api/day", func(w http.ResponseWriter, r *http.Request) {
 		date := r.URL.Query().Get("date")
 		t.mu.Lock()
-		defer t.mu.Unlock()
-		d := t.day
-		if date != "" && date != d.Date {
-			d = Day{}
-			if !safeName.MatchString(date) || t.store.Read("days/"+date+".json", &d) != nil {
-				http.Error(w, "No saved prices for that day.", 404)
+		current := t.day.Date
+		t.mu.Unlock()
+		var old *Day
+		if date != "" && date != current {
+			var err error
+			if old, err = t.DayOn(r.Context(), date); err != nil {
+				http.Error(w, err.Error(), 404)
 				return
 			}
+		}
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		d := t.day
+		if old != nil {
+			d = *old
 		}
 		now := t.now().In(ist)
 		days := t.store.List("days")
@@ -102,6 +109,14 @@ func routes(t *Tracker) http.Handler {
 		reply(w, out[:min(len(out), 8)])
 	})
 
+	mux.HandleFunc("GET /api/since/{symbol}", func(w http.ResponseWriter, r *http.Request) {
+		out, err := t.Since(r.Context(), r.PathValue("symbol"), r.URL.Query().Get("from"))
+		if err != nil {
+			http.Error(w, err.Error(), 502)
+			return
+		}
+		reply(w, out)
+	})
 	mux.HandleFunc("GET /api/past/{symbol}", func(w http.ResponseWriter, r *http.Request) {
 		out, err := t.Past(r.Context(), r.PathValue("symbol"))
 		if err != nil {

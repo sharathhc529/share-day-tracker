@@ -131,6 +131,22 @@ func TestLiveSessionAddsOrders(t *testing.T) {
 	}
 }
 
+func TestAnyDate(t *testing.T) {
+	tr := setup(t, "2026-12-26 10:49", 200, "")
+	if d, err := tr.DayOn(context.Background(), "2026-12-23"); err != nil || len(d.Shares) != 2 || len(d.Shares[0].Price) != 375 {
+		t.Fatal(d, err)
+	}
+	if _, err := tr.DayOn(context.Background(), "2026-12-25"); err == nil {
+		t.Fatal("a holiday should be refused")
+	}
+	if _, err := tr.DayOn(context.Background(), "../x"); err == nil {
+		t.Fatal("bad date accepted")
+	}
+	if l, err := tr.Since(context.Background(), "BOSCHLTD", "2026-12-23"); err != nil || len(l) != 2 || l[0].Date != "2026-12-23" {
+		t.Fatal(l, err)
+	}
+}
+
 func TestPastDays(t *testing.T) {
 	d, err := setup(t, "2026-12-26 10:49", 200, "").Past(context.Background(), "BOSCHLTD")
 	if err != nil || len(d) != 1 || d[0].Date != "2026-12-24" || len(d[0].Share.Price) != 375 {
@@ -173,7 +189,7 @@ func TestRoutes(t *testing.T) {
 		e       func(*http.Request)
 		want    int
 	}{
-		{"GET", "/", "", nil, 200}, {"GET", "/api/day", "", nil, 200}, {"GET", "/api/day?date=2026-12-24", "", nil, 200},
+		{"GET", "/", "", nil, 200}, {"GET", "/api/day", "", nil, 200}, {"GET", "/api/day?date=2026-12-23", "", nil, 200}, {"GET", "/api/day?date=2026-12-24", "", nil, 200},
 		{"GET", "/api/day?date=..%2Fshares", "", nil, 404}, {"PUT", "/api/docs/logs/a1", `{"p":1}`, nil, 204},
 		{"PUT", "/api/docs/logs/a..b", `{}`, nil, 404}, {"PUT", "/api/docs/days/x", `{}`, nil, 404},
 		{"PUT", "/api/docs/logs/a2", `{}`, other, 403}, {"GET", "/api/day", "", func(r *http.Request) { r.Host = "evil.example" }, 403},
