@@ -19,7 +19,7 @@ let symbols = load('shares', START), list = null, day = {date: '', updated: 0, s
 const prev = {};
 
 const explain = code => {
-  if (code === 401 || code === 403) return P.hasToken() ? 'Upstox rejected the token. It may have expired or been revoked. Add a new one under Upstox token.' : 'Upstox asked for a token. Create a free Analytics Token in your Upstox account and add it under Upstox token.';
+  if (code === 401 || code === 403) return P.hasToken() ? 'Upstox rejected the token. It may have expired or been revoked. Add a new one in Settings, under Upstox token.' : 'Upstox asked for a token. Create a free Analytics Token in your Upstox account and add it in Settings, under Upstox token.';
   if (code === 429) return 'Upstox says there were too many requests. Trying again shortly.';
   return code ? `Upstox answered with error ${code}.` : 'Upstox could not be reached. Check your internet connection.';
 };

@@ -14,6 +14,18 @@ After that, the app offers new versions itself.
 | `server/` | The same app as a Go web server for a computer |
 | `release/` | The signed APK, version and notes for the next release |
 
+## Google sign-in
+
+Android checks who is asking by the app's package name and signing certificate, so
+no key or client ID is in the code. In Google Cloud, create one OAuth client:
+
+- Type: Android
+- Package name: `app.sharedaytracker`
+- SHA-1: `B0:AA:EB:0F:31:2D:CD:9F:5A:13:6E:2C:79:0A:E5:A7:CD:CA:93:17`
+
+The app asks only for the email address. It is encrypted on the phone and sent nowhere
+else. Sign-in and the lock protect the app on that phone; there is no online account.
+
 ## Make a release
 
 1. Raise `versionCode` and `versionName` in `android/AndroidManifest.xml`.

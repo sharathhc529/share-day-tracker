@@ -5,12 +5,14 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -18,19 +20,22 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Shows the screens and gives them files and prices through the Bridge. */
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements Guard.Host {
   static final String HOME = "https://app.local/index.html";
   private static final int SAVE = 1;
   private WebView web;
   private Market market;
   private Files files;
   private Updater updater;
+  private Guard guard;
+  private boolean loaded;
   private String toSave;
 
   @Override
   protected void onCreate(Bundle state) {
     super.onCreate(state);
-    market = new Market(getNoBackupFilesDir());
+    Safe safe = new PhoneSafe();
+    market = new Market(getNoBackupFilesDir(), safe);
     files = new Files(getFilesDir());
     updater = new Updater(getApplicationContext());
     web = new WebView(this);
@@ -42,8 +47,42 @@ public class MainActivity extends Activity {
     s.setAllowContentAccess(false);
     web.setWebViewClient(new Pages());
     web.addJavascriptInterface(new Bridge(), "Phone");
-    setContentView(web);
-    web.loadUrl(HOME);
+    guard = new Guard(this, this, safe);
+    FrameLayout both = new FrameLayout(this);
+    both.addView(web);
+    both.addView(guard.cover());
+    setContentView(both);
+  }
+
+  /** The screens load only after the guard lets the person in. */
+  @Override
+  public void opened() {
+    web.setVisibility(View.VISIBLE);
+    if (!loaded) web.loadUrl(HOME);
+    loaded = true;
+  }
+
+  @Override
+  public void changed() {
+    web.evaluateJavascript("window.phoneAccount&&phoneAccount()", null);
+  }
+
+  @Override
+  public void run(Runnable r) {
+    market.run(r);
+  }
+
+  @Override
+  protected void onStart() {
+    super.onStart();
+    guard.start();
+    if (guard.covered()) web.setVisibility(View.INVISIBLE);
+  }
+
+  @Override
+  protected void onStop() {
+    super.onStop();
+    guard.stop();
   }
 
   /** Serves the bundled files. Nothing else can load inside the app. */
@@ -137,6 +176,26 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public String account() {
+      return guard.about();
+    }
+
+    @JavascriptInterface
+    public void accountAction(final String what, final boolean on) {
+      runOnUiThread(new Runnable() {
+        @Override
+        public void run() {
+          if (guard.covered()) return;
+          if ("signIn".equals(what)) guard.signIn.run();
+          else if ("signOut".equals(what)) guard.signOut();
+          else if ("lock".equals(what)) guard.setLock(on);
+          else if ("private".equals(what)) guard.setPrivate(on);
+          if (guard.covered()) web.setVisibility(View.INVISIBLE);
+        }
+      });
+    }
+
+    @JavascriptInterface
     public boolean hasToken() {
       return market.hasToken();
     }
@@ -194,6 +253,7 @@ public class MainActivity extends Activity {
 
   @Override
   protected void onActivityResult(int request, int result, Intent data) {
+    if (guard.result(request, result, data)) return;
     if (request != SAVE || result != RESULT_OK || data == null || toSave == null) return;
     try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
       out.write(toSave.getBytes("UTF-8"));
@@ -216,7 +276,8 @@ public class MainActivity extends Activity {
 
   @Override
   public void onBackPressed() {
-    if (web.canGoBack()) web.goBack();
+    if (guard.covered()) moveTaskToBack(true);
+    else if (web.canGoBack()) web.goBack();
     else super.onBackPressed();
   }
 

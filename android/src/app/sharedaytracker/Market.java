@@ -5,7 +5,6 @@ import android.util.JsonToken;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -20,7 +19,7 @@ import org.json.JSONArray;
 class Market {
   static final String LIST = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz";
   private final ExecutorService pool = Executors.newFixedThreadPool(4);
-  private final File tokenFile;
+  private final Secret token;
 
   static class Answer {
     final int code;
@@ -32,9 +31,9 @@ class Market {
     }
   }
 
-  /** The token is kept out of phone backups, and the screens never see it. */
-  Market(File privateFolder) {
-    tokenFile = new File(privateFolder, "token");
+  /** The token is encrypted, kept out of phone backups, and never shown to the screens. */
+  Market(File privateFolder, Safe safe) {
+    token = new Secret(new File(privateFolder, "token"), safe);
   }
 
   void run(Runnable r) {
@@ -45,24 +44,14 @@ class Market {
     pool.shutdown();
   }
 
-  synchronized boolean hasToken() {
-    return tokenFile.length() > 0;
+  boolean hasToken() {
+    return token.exists();
   }
 
-  synchronized boolean setToken(String t) {
+  boolean setToken(String t) {
     t = t == null ? "" : t.trim();
-    if (t.isEmpty()) return !tokenFile.exists() || tokenFile.delete();
-    if (!t.matches("[A-Za-z0-9._~+/=-]{20,4000}")) return false;
-    try (FileOutputStream out = new FileOutputStream(tokenFile)) {
-      out.write(t.getBytes("UTF-8"));
-      return true;
-    } catch (IOException e) {
-      return false;
-    }
-  }
-
-  private synchronized String token() throws IOException {
-    return hasToken() ? new String(java.nio.file.Files.readAllBytes(tokenFile.toPath()), "UTF-8") : null;
+    if (t.isEmpty()) return token.clear();
+    return t.matches("[A-Za-z0-9._~+/=-]{20,4000}") && token.write(t);
   }
 
   private static HttpURLConnection open(String url) throws IOException {
@@ -79,7 +68,7 @@ class Market {
     try {
       c = open("https://api.upstox.com" + path);
       c.setRequestProperty("Accept", "application/json");
-      String t = token();
+      String t = token.read();
       if (t != null) c.setRequestProperty("Authorization", "Bearer " + t);
       int code = c.getResponseCode();
       if (code != 200) return new Answer(code, "");
