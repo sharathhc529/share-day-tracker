@@ -147,6 +147,36 @@ func TestAnyDate(t *testing.T) {
 	}
 }
 
+func TestPicks(t *testing.T) {
+	var c []Candle
+	for i, p := range []float64{100, 110, 99, 105} {
+		c = append(c, Candle{At: time.Date(2026, 12, 21+i, 0, 0, 0, 0, ist), Close: p, Volume: 1e7})
+	}
+	p := measure(c)
+	if math.Abs(p.Fall-10) > .001 || math.Abs(p.Change-5) > .001 || math.Abs(p.Value-103.5) > .001 || math.Abs(p.Move-(10+10+600.0/99)/3) > .001 {
+		t.Fatalf("%+v", p)
+	}
+	tr := setup(t, "2026-12-26 10:49", 401, "")
+	tr.inst, tr.pause = map[string]Instrument{}, 0
+	for _, s := range strings.Fields(large) {
+		tr.inst[s] = Instrument{Symbol: s, Key: "NSE_EQ|A1"}
+	}
+	if d := tr.picksDay().Format(time.DateOnly); d != "2026-12-25" {
+		t.Fatal(d)
+	}
+	tr.Picks()
+	for i := 0; i < 100; i++ {
+		time.Sleep(20 * time.Millisecond)
+		if x := tr.Picks(); x["state"] == "stopped" {
+			if x["problem"] != errNeedsToken.Error() || x["done"].(int) != 4 {
+				t.Fatal(x)
+			}
+			return
+		}
+	}
+	t.Fatal("the check did not stop after repeated refusals")
+}
+
 func TestPastDays(t *testing.T) {
 	d, err := setup(t, "2026-12-26 10:49", 200, "").Past(context.Background(), "BOSCHLTD")
 	if err != nil || len(d) != 1 || d[0].Date != "2026-12-24" || len(d[0].Share.Price) != 375 {

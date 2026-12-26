@@ -52,6 +52,7 @@ type Tracker struct {
 	store *Store
 	now   func() time.Time
 	wake  chan struct{}
+	pause time.Duration // between requests in the daily Picks check
 
 	mu      sync.Mutex
 	symbols []string
@@ -60,10 +61,11 @@ type Tracker struct {
 	prev    map[string]prevClose
 	problem string
 	ready   bool
+	picks   picks
 }
 
 func NewTracker(u *Upstox, s *Store) *Tracker {
-	t := &Tracker{up: u, store: s, now: time.Now, wake: make(chan struct{}, 1), prev: map[string]prevClose{}}
+	t := &Tracker{up: u, store: s, now: time.Now, wake: make(chan struct{}, 1), pause: 120 * time.Millisecond, prev: map[string]prevClose{}}
 	if s.Read("shares.json", &t.symbols) != nil {
 		t.symbols = []string{"BOSCHLTD", "RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "SBIN", "ITC", "LT", "BHARTIARTL"}
 	}

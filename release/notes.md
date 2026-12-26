@@ -1,5 +1,3 @@
-- Google sign-in: fixed getting stuck after you approve the account, with a clear reason if it fails
-- Decide now: shares you hold and the clearest to buy or sell, at the top of Market
-- Pick any date to see how each share did from then, or open that day minute by minute
-- Add a share from the search box; tap Edit to remove; log with one tap
-- Smaller header, quicker moves between screens and shares
+- New Picks tab: active, stable shares near a price you type, from about 200 large NSE companies checked once a day
+- Buy in Picks shows the total cost and logs the purchase; it places no order
+- Settings moved to the button at the top

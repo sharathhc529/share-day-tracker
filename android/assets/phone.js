@@ -93,6 +93,41 @@ async function refresh() {
   if (day.date) for (const s of symbols) if (!failed[s] && list && !busyAdd(s)) failed[s] = 'No trades on the latest trading day.';
   ready = true; last = Date.now();
 }
+// Picks: about 200 large companies, read once a day at a gentle pace.
+let picks = null, scan = null, picksProblem = '', scanned = [0, 0];
+const picksDay = () => { const n = now(); let d = n.min >= 405 ? n.date : shift(n.date, -1); while ([0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay())) d = shift(d, -1); return d; };
+function measure(c) {
+  let move = 0, top = c[0].c, fall = 0;
+  c.forEach((x, i) => { if (i) move += Math.abs(x.c / c[i - 1].c - 1) * 100; top = Math.max(top, x.c); fall = Math.max(fall, (1 - x.c / top) * 100); });
+  const month = c.slice(-20);
+  return {d: c.at(-1).date, price: c.at(-1).c, val: month.reduce((a, x) => a + x.c * x.v, 0) / month.length / 1e7, move: move / (c.length - 1), fall, ch: (c.at(-1).c / c[0].c - 1) * 100, c: c.map(x => x.c)};
+}
+async function scanPicks(key) {
+  const all = LARGE.filter(s => list.has(s)), queue = all.filter(s => picks[s]?.k !== key);
+  scanned = [all.length - queue.length, all.length]; picksProblem = '';
+  let misses = 0, stop = false;
+  await Promise.all([1, 2, 3].map(async () => { for (let s; !stop && (s = queue.shift());) {
+    try {
+      const i = list.get(s), c = (await candles(`${encodeURIComponent(i[2])}/days/1/${key}/${shift(key, -92)}`)).sort((a, b) => a.date < b.date ? -1 : 1);
+      if (c.length >= 40) picks[s] = {s, n: i[1], k: key, ...measure(c)}; else delete picks[s];
+      misses = 0;
+    } catch (e) { picksProblem = e.message; if (++misses >= 4) stop = true; }
+    scanned[0]++;
+    await new Promise(r => setTimeout(r, 250));
+  } }));
+  for (const s of Object.keys(picks)) if (!all.includes(s)) delete picks[s];
+  P.write('picks', JSON.stringify({key: stop ? '' : key, items: picks}));
+  if (!stop) { picksProblem = ''; doneKey = key; }
+}
+let doneKey = '', lastScan = 0;
+function picksNow() {
+  if (!picks) { const s = load('picks', {key: '', items: {}}); picks = s.items; doneKey = s.key; }
+  const key = picksDay();
+  if (!scan && doneKey !== key && list && Date.now() - lastScan > (picksProblem ? 55e3 : 0)) { lastScan = Date.now(); scan = scanPicks(key).finally(() => { scan = null; }); }
+  const items = Object.values(picks);
+  return {state: scan ? 'loading' : doneKey === key ? 'ready' : 'stopped', done: scanned[0], total: scanned[1], problem: list ? picksProblem : problem || 'The NSE share list has not been downloaded yet. Trying again.', date: items.reduce((a, x) => x.d > a ? x.d : a, ''), items};
+}
+
 // Any past trading day, read once from Upstox and then kept on the phone.
 async function dayOn(date) {
   if (date > now().date) throw Error('That day has not happened yet.');
@@ -146,6 +181,7 @@ function route(method, url, body) {
     if (!/^\d{4}-\d\d-\d\d$/.test(want)) return answer(404, 'No prices for that day.');
     return dayOn(want).then(wrap, e => answer(404, e.message));
   }
+  if (what === 'picks') return answer(200, picksNow());
   if (what === 'since') return (async () => { // daily prices from a date
     const i = list?.get(a), from = u.searchParams.get('from') || '';
     if (!i || !/^\d{4}-\d\d-\d\d$/.test(from)) return answer(404, 'Prices for this share are not available yet.');

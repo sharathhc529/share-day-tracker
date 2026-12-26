@@ -22,8 +22,8 @@ input,select,textarea{width:100%;min-height:44px;background:var(--card);border:1
 <style>
 header{background:#101113;color:#f5f5f5;padding-block:14px 10px}
 header h1{font-size:19px;font-weight:500}header .dim{color:#b4b8bd}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hd{display:flex;gap:8px;align-items:center}.hd>div{flex:1}.hd #day{max-width:172px}.cal{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;background:#24262a;border:1px solid #43474d;border-radius:10px}.cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}.cal:focus-within{outline:3px solid var(--hot)}#ctl summary{min-height:36px;line-height:36px;font-size:14px;color:#b4b8bd;cursor:pointer}
-#clock{font-size:28px;font-weight:500;line-height:1.05;letter-spacing:-.02em}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hd{display:flex;gap:8px;align-items:center}.hd>div{flex:1}.hd #day{max-width:140px;padding-inline:10px 4px}.hd #gear{padding:0;color:#f5f5f5}body[data-v=setup] #gear{background:var(--hot);color:#101113}.cal{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;background:#24262a;border:1px solid #43474d;border-radius:10px}.cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0}.cal:focus-within{outline:3px solid var(--hot)}#ctl summary{min-height:36px;line-height:36px;font-size:14px;color:#b4b8bd;cursor:pointer}
+#clock,#state{white-space:nowrap}#clock{font-size:22px;font-weight:500;line-height:1.05;letter-spacing:-.02em}
 #play{background:var(--hot);color:#101113;font-weight:600;padding:0 16px;min-width:88px}#speed,#day{width:auto;background:#24262a;border-color:#43474d;color:#f5f5f5}
 #t{appearance:none;-webkit-appearance:none;display:block;border:0;padding:0;border-radius:0;height:44px;background:repeating-linear-gradient(90deg,#6d7279 0 1px,#0000 1px calc(100%/25)) 0 50%/100% 16px no-repeat}
 #t::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:40px;background:var(--hot);border-radius:3px;box-shadow:0 0 0 4px #101113}
@@ -33,14 +33,14 @@ nav{position:fixed;z-index:5;inset:auto 0 0;background:#101113;display:flex;padd
 nav button{flex:1;color:#b4b8bd;font-size:14px;padding:0 2px;min-height:52px;white-space:nowrap}nav button[aria-current=page]{color:#101113;background:var(--hot);font-weight:600}
 </style>
 <header><div class="in">
-<h1 class="vh">Share day tracker</h1><div class="hd"><div><div id="clock">12:40</div><div class="dim" id="state">Loading</div></div><select id="day" aria-label="Day"></select><label class="cal" title="Pick a date"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5"/></svg><input type="date" id="pick" aria-label="Pick a date"></label></div>
+<h1 class="vh">Share day tracker</h1><div class="hd"><div><div id="clock">12:40</div><div class="dim" id="state">Loading</div></div><select id="day" aria-label="Day"></select><label class="cal" title="Pick a date"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5"/></svg><input type="date" id="pick" aria-label="Pick a date"></label><button class="cal" data-v="setup" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button></div>
 <details id="ctl"><summary>Replay the day</summary><div class="row" style="flex-wrap:nowrap"><button id="play">Play</button><select id="speed" aria-label="Speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select></div>
 <input type="range" id="t" min="0" max="375" value="205" aria-label="Time in the trading day">
 <div class="scale"><span>9:15 open</span><span>12:22</span><span>3:30 close</span></div></details>
 <p class="dim" id="src" style="margin-top:0;font-size:13px">Loading prices…</p>
 </div></header>
 <div class="in" id="prob" hidden><p class="card" role="status"></p></div>
-<nav aria-label="Screens"><button data-v="market">Market</button><button data-v="share">Share</button><button data-v="log">My log</button><button data-v="close">Report</button><button data-v="setup">Settings</button></nav>
+<nav aria-label="Screens"><button data-v="market">Market</button><button data-v="picks">Picks</button><button data-v="share">Share</button><button data-v="log">My log</button><button data-v="close">Report</button></nav>
 
 <style>
 main{padding-block:6px 24px}.seg{display:flex;gap:6px;margin-top:12px}.seg button{flex:1;background:var(--card);line-height:1.15;padding:10px 4px;font-size:14px}.seg b{display:block;font-size:26px;font-weight:500}.seg [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
@@ -106,6 +106,18 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th{font
 #bars>div{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}#bars .bar{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;height:12px}#bars .bar i{height:12px;border-radius:0 4px 4px 0;background:var(--up)}#bars .bar .n{justify-self:end;border-radius:4px 0 0 4px;background:var(--down)}#bars .bar span:first-child{display:grid;border-right:1px solid var(--dim)}#bars .r{text-align:right}
 @media(min-width:900px){#close .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}#toast{bottom:20px}}
 </style>
+<style>
+#picks .ask{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#picks .ask label{font-size:14px;color:var(--dim)}#picks .ask input{margin-top:4px;font-size:21px;font-weight:500}#pup{margin-top:10px}#pup button{padding:0;min-width:0;font-size:14px}#picks .pb{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:10px;align-items:center;margin-top:14px}
+.pk .pt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:left;border-radius:6px;padding:0;line-height:1.3}.pt b{font-weight:500;font-size:17px}.pt .pp{font-size:19px;font-weight:500;text-align:right}.pk svg,#dlg svg{display:block;width:100%;height:46px;margin:10px 0}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:14px}.pm i{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:4px;overflow:hidden}.pm i::after{content:"";display:block;height:100%;width:var(--w);background:var(--ink);border-radius:4px}.pa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.pa button{padding:0 6px;font-size:15px}.po{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0}.po span:last-child{text-align:right}
+#dlg{border:0;border-radius:18px 18px 0 0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88dvh;padding:20px 18px 24px;background:var(--card);color:var(--ink)}#dlg::backdrop{background:#0009}#dlg dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}#dlg dt{font-size:14px;color:var(--dim)}#dlg dd{margin:0;font-size:17px;font-weight:500}.pq{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin:6px 0 12px}.pq input{text-align:center;font-size:20px}.pq button{font-size:22px}#dlg .w{width:100%;margin-top:8px}
+@media(min-width:900px){#plist,#pnear>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}#plist .pk{margin:0}}
+</style>
+<section id="picks"><div class="card"><h2>Best active, stable shares</h2><div class="ask"><label for="plo">Price from (₹)<input id="plo" inputmode="decimal"></label><label for="phi">Up to (₹)<input id="phi" inputmode="decimal"></label></div><div class="tf" id="pup" role="group" aria-label="How far above your price"><button data-pup="10">+10%</button><button data-pup="25">+25%</button><button data-pup="50">+50%</button><button data-pup="100">+100%</button><button data-pup="200">+200%</button></div><p class="dim" id="pinfo" role="status" style="margin-top:10px"></p></div>
+<div class="pb" id="pbar"><h3 id="pn" aria-live="polite"></h3><select id="psort" aria-label="Sort picks"><option value="best">Best overall</option><option value="near">Nearest price</option><option value="calm">Most stable</option><option value="busy">Most active</option></select></div>
+<div id="plist"></div><div id="pnear"></div><details class="card" id="pleft" data-s="pleft"><summary></summary><div></div></details>
+<details class="card" data-s="phow"><summary>How shares are picked</summary><p class="dim" style="margin-top:8px">From about 200 large NSE companies, checked once a day at closing prices. Active: at least ₹25 crore traded on an average day in the last month. Stable: moves 1.6% or less on an average day, and never fell more than 12% from a high in the last 3 months. Best overall counts stability for 60% and activity for 40%. A stable past does not mean a stable future, and this is not advice.</p></details></section>
+<dialog id="dlg" aria-labelledby="dn"></dialog>
 <section id="log"><div class="row top"><div><h2>My log</h2><p class="dim" id="saved"></p></div><button class="sub" data-exp="log">Export</button></div><div id="entries"></div></section>
 <section id="close"><div class="top"><h2 id="ct"></h2><p class="dim" id="cs"></p></div><div class="cols"><div class="card" data-s="bars"><h3>Move from yesterday's close</h3><div id="bars" style="margin-top:10px"></div></div><div class="card" data-s="moved"><div class="row"><h3>Everything that moved</h3><button class="sub" data-exp="all">Export</button></div><ul class="ev" id="all"></ul><button class="sub" data-more hidden>Show all</button></div></div></section>
 
@@ -172,10 +184,10 @@ function day(d){if(isLive(d))return LD[d]?.shares||[];return cache[d]??=C.map(([
   const w=rng(d*31+k*977+5),wk=()=>w()*w()*prev*.0011,h=p.map((y,i)=>Math.round((Math.max(y,p[i-1]??y)+wk())*20)/20),l=p.map((y,i)=>Math.round((Math.min(y,p[i-1]??y)-wk())*20)/20);
   return build({id:name.toLowerCase().replace(/\W+/g,'-'),name,prev,p,b,s,nb,ns,k,h,l})})}
 
-let S={t:205,d:1,v:'market',id:'malnad-coffee',f:null,tf:1,ty:'ha',on:{bb:1,st:1,rsi:1,vw:0,zn:1},hide:[],n:50,off:0},own=[],logs=[],playing=0,all={},hover=null;
+let S={t:205,d:1,v:'market',id:'malnad-coffee',f:null,tf:1,ty:'ha',on:{bb:1,st:1,rsi:1,vw:0,zn:1},hide:[],pk:{lo:500,hi:750,up:50,sort:'best'},n:50,off:0},own=[],logs=[],playing=0,all={},hover=null;
 try{Object.assign(S,JSON.parse(localStorage.sdt||'{}'),{f:null,off:0});S.on.zn??=1;if(!Array.isArray(S.hide))S.hide=[]}catch{}
 const shares=(d=S.d)=>[...day(d),...own],get=(id,d)=>shares(d).find(x=>x.id===id),at=o=>Math.min(S.t,o.p.length-1),cg=(o,t)=>(o.p[t]/o.prev-1)*100;
-const keep=()=>{try{localStorage.sdt=JSON.stringify({t:S.t,d:S.d,v:S.v,id:S.id,tf:S.tf,ty:S.ty,on:S.on,n:S.n,hide:S.hide,from:S.from})}catch{}};
+const keep=()=>{try{localStorage.sdt=JSON.stringify({t:S.t,d:S.d,v:S.v,id:S.id,tf:S.tf,ty:S.ty,on:S.on,n:S.n,hide:S.hide,from:S.from,pk:S.pk})}catch{}};
 const spark=(o,a,z,w,h,c)=>{const q=o.p.slice(a,z+1),lo=Math.min(...q),hi=Math.max(...q),R=hi-lo||1,st=Math.max(1,q.length/60|0);return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="var(--${c})" stroke-width="2" vector-effect="non-scaling-stroke" d="${q.map((y,i)=>i%st&&i<q.length-1?'':(i?'L':'M')+(i/(q.length-1||1)*w).toFixed(1)+' '+(h-3-(y-lo)/R*(h-6)).toFixed(1)).join('')}"/></svg>`};
 
 function market(resort){
@@ -325,19 +337,19 @@ function close(){
 
 function draw(resort=!playing){
   if(!shares().length)return;
-  document.body.dataset.v=S.v;$('clock').textContent=tm(S.t)+(S.t<165?' am':' pm');$('state').textContent=S.t>=N?'Exchange closed':isLive(S.d)&&S.t>=endT()?`Live, ${N-S.t} min left`:isLive(S.d)?'Looking back at this time':`Exchange open, ${N-S.t} minutes left`;$('t').value=S.t;$('t').setAttribute('aria-valuetext',tm(S.t));$('day').value=S.d;$('play').textContent=playing?'Pause':S.t>=endT()?'Replay':'Play';
-  for(const k of['market','share','log','close','setup'])$(k).hidden=S.v!==k;for(const b of document.querySelectorAll('nav button'))b.dataset.v===S.v||(innerWidth>=900&&S.v==='share'&&b.dataset.v==='market')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  const wide=innerWidth>=900,two=S.v==='market'||S.v==='share';if(S.v==='market'||wide&&two){market(resort);nowCard()}if(S.v==='share'||wide&&two)share();if(S.v==='log')log();if(S.v==='close')close();keep()}
+  document.body.dataset.v=S.v;$('clock').textContent=tm(S.t)+(S.t<165?' am':' pm');$('state').textContent=S.t>=N?'Closed':isLive(S.d)&&S.t>=endT()?`${N-S.t} min left`:isLive(S.d)?'Looking back':`${N-S.t} min left`;$('t').value=S.t;$('t').setAttribute('aria-valuetext',tm(S.t));$('day').value=S.d;$('play').textContent=playing?'Pause':S.t>=endT()?'Replay':'Play';
+  for(const k of['market','picks','share','log','close','setup'])$(k).hidden=S.v!==k;for(const b of document.querySelectorAll('nav button'))b.dataset.v===S.v||(innerWidth>=900&&S.v==='share'&&b.dataset.v==='market')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  const wide=innerWidth>=900,two=S.v==='market'||S.v==='share';if(S.v==='market'||wide&&two){market(resort);nowCard()}if(S.v==='share'||wide&&two)share();if(S.v==='picks')picksOpen();if(S.v==='log')log();if(S.v==='close')close();keep()}
 // Each screen keeps its own scroll position, so going back lands where you were.
 const pos={};let was=null;try{history.scrollRestoration='manual'}catch{}
 const place=()=>{const k=S.v==='share'?'share-'+S.id:S.v;if(k!==was){was=k;if(!(innerWidth>=900&&S.v==='share'))scrollTo(0,pos[k]||0)}};
 addEventListener('scroll',()=>{if(was)pos[was]=scrollY},{passive:true});
-const go=(v,id)=>{if(id)S.id=id;S.v=v;hover=fhov=null;S.off=0;all={};const h='#'+(v==='share'?'share-'+S.id:v);if(v==='share')pos['share-'+S.id]=0;if(location.hash!==h)location.hash=h;draw();place()};
-const route=()=>{const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('share-')&&get(h.slice(6))){S.id=h.slice(6);S.v='share'}else if(['market','log','close','setup'].includes(h))S.v=h;draw()};
+const go=(v,id)=>{if($('dlg').open)$('dlg').close();if(id)S.id=id;S.v=v;hover=fhov=null;S.off=0;all={};const h='#'+(v==='share'?'share-'+S.id:v);if(v==='share')pos['share-'+S.id]=0;if(location.hash!==h)location.hash=h;draw();place()};
+const route=()=>{const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('share-')&&get(h.slice(6))){S.id=h.slice(6);S.v='share'}else if(['market','picks','log','close','setup'].includes(h))S.v=h;draw()};
 
 const SEC=[['Market',[['now','Decide now'],['seg','Up, neutral and down counts'],['find','Search, add and sort'],['own','Use your own prices']]],
   ['Share',[['plan','Buy and sell zones'],['held','Trend guess since you bought'],['lf','Log this share'],['chart','Price chart and RSI'],['since','How it did from a date'],['ind','Indicators'],['rec','How often the rule was right'],['bs','Buyers and sellers'],['flow','Who was stronger'],['ev','Rises and falls today']]],
-  ['My log',[['lgraph','Small graph'],['lstat','Figures since you logged it'],['lguess','Trend guess']]],['Report',[['bars',"Move from yesterday's close"],['moved','Everything that moved']]]];
+  ['Picks',[['pleft','Left out in this range'],['phow','How shares are picked']]],['My log',[['lgraph','Small graph'],['lstat','Figures since you logged it'],['lguess','Trend guess']]],['Report',[['bars',"Move from yesterday's close"],['moved','Everything that moved']]]];
 const INNER={lgraph:'.ent>svg',lstat:'.ent>.stats',lguess:'.ent>.gs,.ent>.gs0'},hideCss=document.head.appendChild(document.createElement('style'));
 hideCss.textContent=SEC.flatMap(x=>x[1]).map(([k])=>(INNER[k]||`[data-s=${k}]`).split(',').map(q=>`body[data-hide~=${k}] ${q}`).join()+'{display:none!important}').join('');
 const applyHide=()=>{document.body.dataset.hide=S.hide.join(' ');for(const e of $('secs').querySelectorAll('input'))e.checked=!S.hide.includes(e.value);$('sall').hidden=!S.hide.length;keep()};
@@ -382,7 +394,7 @@ for(const el of[ch,$('rsi')]){
   el.onpointerup=e=>{if(dg&&!dg.go)pick(e);dg=null};el.onpointercancel=()=>dg=null;el.onpointerleave=e=>{if(e.pointerType==='mouse'&&!dg){hover=null;share()}}}
 ch.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();hover=Math.max(0,Math.min(view.len-1,(hover??view.end-1)+k));if(hover<view.a0)S.off+=view.a0-hover;if(hover>=view.end)S.off-=hover-view.end+1;share()}};
 let lw=0;const ro=new ResizeObserver(()=>{if(innerWidth!==lw){lw=innerWidth;draw(false)}});ro.observe(document.body);
-addEventListener('hashchange',()=>{route();place()});
+addEventListener('hashchange',()=>{if($('dlg').open)$('dlg').close();route();place()});
 const F=['q','sort','speed','qty','note','oname','oprev','ocsv'],hot=window.claude?.hot;hot?.snapshot?.(()=>({S,f:F.map(i=>$(i).value),own}));
 const boot=x=>{if(x?.S){Object.assign(S,x.S);x.f?.forEach((v,i)=>$(F[i]).value=v);if(x.own&&!own.length)own=x.own}route()};
 const ymd=n=>{const x=new Date();x.setDate(x.getDate()+ +n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -439,5 +451,40 @@ async function unfollow(id){const o=get(id);if(!o)return;const leave=()=>{if(S.v
   if(await follow(o.symbol,false)){leave();toast(o.name+' removed',()=>follow(o.symbol,true))}}
 $('unf').onclick=()=>unfollow(S.id);$('edit').onclick=()=>{const on=document.body.classList.toggle('edit');$('edit').textContent=on?'Done':'Edit';$('edit').setAttribute('aria-pressed',on)};
 $('market').addEventListener('click',async e=>{const b=e.target.closest('[data-add],[data-rm]');if(!b)return;b.disabled=true;const a=b.dataset.add;if(await follow(a||b.dataset.rm,!!a)){if(a){$('q').value='';$('more').hidden=true;$('q').blur();draw(true)}toast(a?a+' added':b.dataset.rm+' removed')}b.disabled=false});
+// Picks: active, stable shares near a price. The daily check runs in the background.
+let PK=null,pkBusy=0,pkKey='';
+const pkNum=e=>parseFloat($(e).value.replace(/[^\d.]/g,''))||0,r0=n=>'₹'+Math.round(n).toLocaleString('en-IN'),pc1=n=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(1)+'%',cr=n=>'₹'+(n<10?n.toFixed(1):num(n))+' crore';
+const pkGrade=x=>({...x,calm:Math.max(5,Math.min(100,100-(x.move-.4)*42-x.fall*1.2)),busy:Math.max(5,Math.min(100,Math.log10(Math.max(1,x.val))*30)),why:x.val<25?'Too little traded':x.move>1.6?'Moves too much':x.fall>12?'Fell too far recently':''});
+async function picksOpen(){
+  if($('plo').value===''){$('plo').value=S.pk.lo;$('phi').value=S.pk.hi;$('psort').value=S.pk.sort}
+  if(pkBusy||PK?.state==='ready'&&Date.now()-PK.at<6e5){picksDraw();return}pkBusy=1;let next=2500;
+  try{const r=await fetch('/api/picks');if(!r.ok)throw Error(await r.text());const x=await r.json();PK={...x,at:Date.now(),items:x.items.map(pkGrade).map(x=>({...x,best:x.calm*.6+x.busy*.4}))};if(x.state==='ready')next=0;else if(x.state==='stopped')next=60000}catch(e){PK={state:'stopped',items:PK?.items||[],problem:e.message||'Picks could not be loaded.',at:Date.now()};next=15000}
+  picksDraw();setTimeout(()=>{pkBusy=0;if(next&&S.v==='picks')picksOpen()},next||0)}
+const pkSpark=x=>spark({p:x.c},0,x.c.length-1,300,46,x.ch<0?'down':'up'),pkMine=x=>info.symbols.includes(x.s);
+const pkCard=x=>`<article class="card pk"><button class="pt" data-pk="${esc(x.s)}"><b>${esc(x.n)}</b><span class="pp">${rs(x.price)}</span><span class="dim">${esc(x.s)}</span><span class="${x.ch<0?'down':'up'}" style="text-align:right;font-size:14px">${pc1(x.ch)} in 3 months</span></button>${pkSpark(x)}<div class="pm"><div>Stability ${Math.round(x.calm)}<i style="--w:${x.calm}%"></i><span class="dim">Moves ${x.move.toFixed(1)}% a day</span></div><div>Activity ${Math.round(x.busy)}<i style="--w:${x.busy}%"></i><span class="dim">${cr(x.val)} a day</span></div></div><div class="pa"><button class="sub" data-padd="${esc(x.s)}" ${pkMine(x)?'disabled':''}>${pkMine(x)?'✓ In my list':'+ My list'}</button><button class="go" data-pk="${esc(x.s)}">Buy</button></div></article>`;
+function picksDraw(){
+  const lo=pkNum('plo'),hi=pkNum('phi'),k=$('psort').value,I=PK?.items||[];S.pk={lo,hi,up:S.pk.up,sort:k};keep();
+  for(const b of $('pup').children)b.setAttribute('aria-pressed',+b.dataset.pup===S.pk.up);
+  $('pinfo').textContent=!PK?'Loading…':PK.state==='loading'?`Checking large companies: ${PK.done} of ${PK.total}. The list fills in as it goes.`:PK.state==='stopped'?(PK.problem||'The check stopped.')+(I.length?' Showing what was checked earlier.':''):`${I.length} companies checked, closing prices of ${dayName(PK.date)}.`;
+  const key=[lo,hi,k,I.length,PK?.date,PK?.state==='loading'?I.length:0,info.symbols.join()].join('|');if(key===pkKey)return;pkKey=key;
+  $('pbar').hidden=!I.length;if(!I.length){$('plist').innerHTML=$('pnear').innerHTML='';$('pleft').hidden=true;return}
+  if(hi<lo){$('pn').textContent='“Up to” must be higher than your price';$('plist').innerHTML=$('pnear').innerHTML='';$('pleft').hidden=true;return}
+  const by={best:(a,b)=>b.best-a.best,near:(a,b)=>a.price-b.price,calm:(a,b)=>b.calm-a.calm,busy:(a,b)=>b.val-a.val}[k],inn=I.filter(x=>x.price>=lo&&x.price<=hi),ok=inn.filter(x=>!x.why).sort(by),no=inn.filter(x=>x.why).sort((a,b)=>a.price-b.price);
+  $('pn').textContent=`${ok.length} ${ok.length===1?'share':'shares'} from ${r0(lo)} to ${r0(hi)}`;$('plist').innerHTML=ok.slice(0,40).map(pkCard).join('')+(ok.length>40?'<p class="dim" style="margin-top:12px">Showing the first 40. Narrow the range to see others.</p>':'');
+  const gap=x=>x.price<lo?lo-x.price:x.price-hi,nr=ok.length<3?I.filter(x=>!x.why&&(x.price<lo||x.price>hi)).sort((a,b)=>gap(a)-gap(b)).slice(0,3):[];
+  $('pnear').innerHTML=nr.length?`<h3 style="margin-top:20px">Nearest outside your range</h3><div>${nr.map(pkCard).join('')}</div>`:'';
+  $('pleft').hidden=!no.length;$('pleft').firstElementChild.textContent=`${no.length} left out in this range`;$('pleft').lastElementChild.innerHTML=no.map(x=>`<div class="po"><span>${esc(x.n)}<br><span class="dim">${rs(x.price)}</span></span><span>${x.why}<br><span class="dim">${x.why==='Too little traded'?cr(x.val)+' a day':x.why==='Moves too much'?x.move.toFixed(1)+'% a day':'Fell '+x.fall.toFixed(0)+'%'}</span></span></div>`).join('')}
+let pkOne=null;const pkTotal=()=>{const n=parseInt($('pqty').value)||0;$('ptot').textContent=`${n} × ${rs(pkOne.price)} = ${rs(n*pkOne.price)}`};
+function pkSheet(x){pkOne=x;$('dlg').innerHTML=`<h2 id="dn">${esc(x.n)}</h2><p style="font-size:30px;font-weight:500;line-height:1.2">${rs(x.price)}</p><p class="dim">Closing price, ${dayName(x.d)}</p>${pkSpark(x)}<dl><div><dt>Last 3 months</dt><dd class="${x.ch<0?'down':'up'}">${pc1(x.ch)}</dd></div><div><dt>Average daily move</dt><dd>${x.move.toFixed(1)}%</dd></div><div><dt>Biggest fall from a high</dt><dd>${x.fall.toFixed(1)}%</dd></div><div><dt>Traded a day</dt><dd>${cr(x.val)}</dd></div></dl><label for="pqty">How many shares?</label><div class="pq"><button class="sub" data-pq="-1" aria-label="One less">−</button><input id="pqty" inputmode="numeric" value="1"><button class="sub" data-pq="1" aria-label="One more">+</button></div><p id="ptot" style="font-size:18px;font-weight:500"></p><p class="dim">Before brokerage and taxes. This app cannot place orders: buy in your broker app, then log it here. The log uses the newest price.</p><button class="go w" id="plog">Log as bought</button><button class="sub w" id="pclose">Close</button>`;pkTotal();$('dlg').showModal()}
+async function pkLog(x,q){
+  if(!info.symbols.includes(x.s)){if(!await follow(x.s,true))return;toast('Getting the newest price for '+x.n+'…')}
+  let o;for(let i=0;i<50&&!(o=LD[newest]?.shares.find(y=>y.symbol===x.s));i++)await new Promise(r=>setTimeout(r,400));
+  if(!o){toast(x.n+' is in your list, but its price has not loaded yet. Log it from its Share screen.');return}
+  const t=o.p.length-1,l={id:uid(),sid:o.id,name:o.name,own:false,d:newest,t,p:o.p[t],bp:o.ind[t].bp,sig:o.sig[t],act:'Bought',q,note:'From Picks',at:Date.now()};put(l);toast(`Logged ${num(q)} ${o.name} at ${rs(o.p[t])}`,()=>del(l))}
+$('picks').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,f=s=>PK.items.find(x=>x.s===s);
+  if(d.pup){S.pk.up=+d.pup;$('phi').value=Math.round(pkNum('plo')*(1+S.pk.up/100));picksDraw()}else if(d.pk)pkSheet(f(d.pk));else if(d.padd){b.disabled=true;if(await follow(d.padd,true)){toast(f(d.padd).n+' added to your list');picksDraw()}else b.disabled=false}});
+$('picks').addEventListener('input',e=>{if(e.target.id==='plo'&&S.pk.up)$('phi').value=Math.round(pkNum('plo')*(1+S.pk.up/100));if(e.target.id==='phi')S.pk.up=0;picksDraw()});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg')){$('dlg').close();return}const b=e.target.closest('button');if(!b)return;if(b.dataset.pq){$('pqty').value=Math.max(1,(parseInt($('pqty').value)||0)+ +b.dataset.pq);pkTotal()}else if(b.id==='plog'){const q=parseInt($('pqty').value)||0;if(q<1){$('pqty').focus();return}$('dlg').close();pkLog(pkOne,q)}else if(b.id==='pclose')$('dlg').close()});
+$('dlg').addEventListener('input',pkTotal);
 poll();
 }</script></body></html>

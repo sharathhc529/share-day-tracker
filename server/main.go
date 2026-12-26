@@ -109,6 +109,7 @@ func routes(t *Tracker) http.Handler {
 		reply(w, out[:min(len(out), 8)])
 	})
 
+	mux.HandleFunc("GET /api/picks", func(w http.ResponseWriter, r *http.Request) { reply(w, t.Picks()) })
 	mux.HandleFunc("GET /api/since/{symbol}", func(w http.ResponseWriter, r *http.Request) {
 		out, err := t.Since(r.Context(), r.PathValue("symbol"), r.URL.Query().Get("from"))
 		if err != nil {
