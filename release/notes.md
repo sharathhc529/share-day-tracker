@@ -1,3 +1,4 @@
-- Home screen widgets: my shares, one share with its graph, or shares I hold with gain or loss
-- Each widget has its own setup: which shares, dark or light, and hiding rupee amounts
-- Tap a share on the widget to open it in the app
+- Chart slider: the whole day in miniature, drag the window to any time or pull its ends to zoom
+- Swipe the chart to glide through the day, pinch to zoom
+- All day and Latest now show clearly different views, and the active one is highlighted
+- New candle switches in place of tick boxes; hidden sections fold away
