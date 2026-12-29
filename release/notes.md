@@ -1,4 +1,3 @@
-- Chart slider: the whole day in miniature, drag the window to any time or pull its ends to zoom
-- Swipe the chart to glide through the day, pinch to zoom
-- All day and Latest now show clearly different views, and the active one is highlighted
-- New candle switches in place of tick boxes; hidden sections fold away
+- Trend guess now shows in My log for shares logged after closing, moments ago or just after opening, and when an older date is selected
+- Settings split into tabs: General, Market, Picks, Share, My log and Report
+- Expand all and Close all in Settings, and Reset to bring every section back
