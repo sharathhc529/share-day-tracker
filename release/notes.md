@@ -1,3 +1,2 @@
-- Trend guess now shows in My log for shares logged after closing, moments ago or just after opening, and when an older date is selected
-- Settings split into tabs: General, Market, Picks, Share, My log and Report
-- Expand all and Close all in Settings, and Reset to bring every section back
+- New Rising now list in the Picks tab, checked every 5 minutes: shares climbing slowly and steadily, and the fastest in the last 5 minutes
+- A short note on each share and on whether most of the market is rising

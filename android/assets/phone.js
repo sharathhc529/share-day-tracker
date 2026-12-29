@@ -123,9 +123,42 @@ let doneKey = '', lastScan = 0;
 function picksNow() {
   if (!picks) { const s = load('picks', {key: '', items: {}}); picks = s.items; doneKey = s.key; }
   const key = picksDay();
-  if (!scan && doneKey !== key && list && Date.now() - lastScan > (picksProblem ? 55e3 : 0)) { lastScan = Date.now(); scan = scanPicks(key).finally(() => { scan = null; }); }
+  if (!scan && !riseJob && doneKey !== key && list && Date.now() - lastScan > (picksProblem ? 55e3 : 0)) { lastScan = Date.now(); scan = scanPicks(key).finally(() => { scan = null; }); }
   const items = Object.values(picks);
-  return {state: scan ? 'loading' : doneKey === key ? 'ready' : 'stopped', done: scanned[0], total: scanned[1], problem: list ? picksProblem : problem || 'The NSE share list has not been downloaded yet. Trying again.', date: items.reduce((a, x) => x.d > a ? x.d : a, ''), items};
+  const waits = !scan && riseJob && doneKey !== key;
+  return {waits: !!waits, state: scan || waits ? 'loading' : doneKey === key ? 'ready' : 'stopped', done: scanned[0], total: scanned[1], problem: list ? picksProblem : problem || 'The NSE share list has not been downloaded yet. Trying again.', date: items.reduce((a, x) => x.d > a ? x.d : a, ''), items};
+}
+
+// Rising now: the same companies plus followed shares, read every 5 minutes while its screen is open.
+let rise = null, riseJob = null, riseAt = 0, riseDone = [0, 0], riseProblem = '', riseOff = '';
+const RISE = 3e5;
+async function scanRise() {
+  const n = now(), all = [...new Set([...LARGE, ...symbols])].filter(s => list.has(s)), queue = [...all], items = [];
+  riseDone = [0, all.length]; riseProblem = '';
+  let misses = 0, empty = 0, stop = false;
+  await Promise.all([1, 2, 3, 4].map(async () => { for (let s; !stop && (s = queue.shift());) {
+    try {
+      const i = list.get(s), {date, c} = latest(await candles(`intraday/${encodeURIComponent(i[2])}/minutes/1`));
+      misses = 0;
+      if (date === n.date && c.length) {
+        const v = c.reduce((a, x) => a + x.v, 0), by = new Map(c.map(x => [x.min, x.c])), m = c.at(-1).min, p = [];
+        for (let k = c[0].min, x = c[0].c; k <= m; k++) p.push(x = by.get(k) ?? x);
+        items.push({s, n: i[1], m, o: c[0].o, vw: v ? c.reduce((a, x) => a + x.c * x.v, 0) / v : 0, c: p.slice(-61)});
+      } else if (++empty >= 8 && !items.length) { stop = true; riseOff = n.date; }
+    } catch (e) { riseProblem = e.message; if (++misses >= 4) stop = true; }
+    riseDone[0]++;
+    await new Promise(r => setTimeout(r, 200));
+  } }));
+  if (!stop) riseProblem = '';
+  if (items.length && !stop) { rise = {date: n.date, final: n.min >= N + 1, at: Date.now(), items}; riseOff = ''; P.write('rising', JSON.stringify(rise)); }
+}
+function riseNow() {
+  rise ??= load('rising', {date: '', items: []});
+  const n = now(), day = n.dow > 0 && n.dow < 6 && n.min >= 6, live = day && n.min <= N, due = live || day && !(rise.date === n.date && rise.final);
+  const gap = riseProblem ? 6e4 : riseOff === n.date ? 18e5 : RISE;
+  const waits = !riseJob && !!scan && due && Date.now() - riseAt >= gap;
+  if (!riseJob && !scan && list && due && Date.now() - riseAt >= gap) { riseAt = Date.now(); riseJob = scanRise().finally(() => { riseJob = null; }); }
+  return {waits, state: riseJob || waits ? 'loading' : riseProblem || !list ? 'stopped' : 'ready', done: riseDone[0], total: riseDone[1], problem: list ? riseProblem : problem || 'The NSE share list has not been downloaded yet. Trying again.', live, off: riseOff === n.date, today: rise.date === n.date, date: rise.date, next: riseAt + gap, items: rise.items};
 }
 
 // Any past trading day, read once from Upstox and then kept on the phone.
@@ -162,7 +195,9 @@ async function quotes() {
 }
 function step(force) {
   if (busy) { again ||= !!force; return busy; }
-  const every = open() ? (symbols.length > 15 ? 60e3 : 30e3) : day.date ? 18e5 : 60e3;
+  // Rising now uses many requests, so followed shares are read less often while it runs.
+  const many = Date.now() - riseAt < 36e4 && symbols.length > 8 ? 2 : 1;
+  const every = open() ? (symbols.length > 15 ? 60e3 : 30e3) * many : day.date ? 18e5 : 60e3;
   const job = force || Date.now() - last >= every ? refresh : P.hasToken() && open() && Date.now() - lastQuote >= 5e3 ? quotes : null;
   if (job) busy = job().finally(() => { busy = null; if (again) { again = false; step(true); } });
   return busy;
@@ -182,6 +217,7 @@ function route(method, url, body) {
     return dayOn(want).then(wrap, e => answer(404, e.message));
   }
   if (what === 'picks') return answer(200, picksNow());
+  if (what === 'rising') return answer(200, riseNow());
   if (what === 'since') return (async () => { // daily prices from a date
     const i = list?.get(a), from = u.searchParams.get('from') || '';
     if (!i || !/^\d{4}-\d\d-\d\d$/.test(from)) return answer(404, 'Prices for this share are not available yet.');

@@ -82,12 +82,13 @@ func (t *Tracker) Picks() map[string]any {
 			p.Items = map[string]Pick{}
 		}
 	}
-	if !p.running && p.Key != key && t.inst != nil && (p.problem == "" || time.Since(p.last) > 55*time.Second) {
+	if !p.running && !t.rising.running && p.Key != key && t.inst != nil && (p.problem == "" || time.Since(p.last) > 55*time.Second) {
 		p.running, p.last, p.problem = true, time.Now(), ""
 		go t.scanPicks(day, key)
 	}
 	state, items, date, problem := "stopped", []Pick{}, "", p.problem
-	if p.running {
+	waits := !p.running && t.rising.running && p.Key != key
+	if p.running || waits {
 		state = "loading"
 	} else if p.Key == key {
 		state = "ready"
@@ -99,7 +100,7 @@ func (t *Tracker) Picks() map[string]any {
 	if t.inst == nil {
 		problem = "The NSE share list has not been downloaded yet. Trying again."
 	}
-	return map[string]any{"state": state, "done": p.done, "total": p.total, "problem": problem, "date": date, "items": items}
+	return map[string]any{"waits": waits, "state": state, "done": p.done, "total": p.total, "problem": problem, "date": date, "items": items}
 }
 
 func (t *Tracker) scanPicks(day time.Time, key string) {

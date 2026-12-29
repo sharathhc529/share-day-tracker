@@ -62,6 +62,7 @@ type Tracker struct {
 	problem string
 	ready   bool
 	picks   picks
+	rising  rising
 }
 
 func NewTracker(u *Upstox, s *Store) *Tracker {
@@ -363,6 +364,10 @@ func (t *Tracker) Run(ctx context.Context) {
 				every = 30 * time.Second
 				if len(t.symbols) > 15 {
 					every = time.Minute
+				}
+				// Rising now uses many requests, so read followed shares less often.
+				if len(t.symbols) > 8 && t.now().Sub(t.rising.last) < riseEvery+time.Minute {
+					every *= 2
 				}
 			}
 			t.mu.Unlock()

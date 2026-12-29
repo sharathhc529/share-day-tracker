@@ -177,6 +177,38 @@ func TestPicks(t *testing.T) {
 	t.Fatal("the check did not stop after repeated refusals")
 }
 
+func TestRising(t *testing.T) {
+	at := time.Date(2026, 12, 24, 9, 15, 0, 0, ist)
+	r := measureRise(Instrument{Symbol: "X"}, []Candle{{at, 100, 101, 99, 100, 10}, {at.Add(3 * time.Minute), 102, 102, 102, 102, 30}})
+	if fmt.Sprint(r.Prices) != "[100 100 100 102]" || r.Average != 101.5 || r.Minute != 3 {
+		t.Fatal(r)
+	}
+	wait := func(tr *Tracker) map[string]any {
+		tr.inst, tr.pause = map[string]Instrument{}, 0
+		for _, s := range strings.Fields(large) {
+			tr.inst[s] = Instrument{Symbol: s, Key: "NSE_EQ|A1"}
+		}
+		tr.Rising()
+		for i := 0; i < 200; i++ {
+			time.Sleep(20 * time.Millisecond)
+			if x := tr.Rising(); x["state"] != "loading" {
+				return x
+			}
+		}
+		t.Fatal("still running")
+		return nil
+	}
+	if x := wait(setup(t, "2026-12-24 12:40", 200, "")); x["state"] != "ready" || len(x["items"].([]Rise)) < 150 || len(x["items"].([]Rise)[0].Prices) != 61 || x["live"] != true {
+		t.Fatal(x["state"], x["problem"])
+	}
+	if x := wait(setup(t, "2026-12-25 12:40", 200, "")); x["off"] != true {
+		t.Fatal(x)
+	}
+	if x := wait(setup(t, "2026-12-24 12:40", 401, "")); x["problem"] != errNeedsToken.Error() {
+		t.Fatal(x)
+	}
+}
+
 func TestPastDays(t *testing.T) {
 	d, err := setup(t, "2026-12-26 10:49", 200, "").Past(context.Background(), "BOSCHLTD")
 	if err != nil || len(d) != 1 || d[0].Date != "2026-12-24" || len(d[0].Share.Price) != 375 {
